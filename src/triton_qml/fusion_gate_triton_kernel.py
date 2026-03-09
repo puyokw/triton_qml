@@ -1,8 +1,8 @@
 import torch
 import triton
 import triton.language as tl
-from .utils_kernel import _load_unitary_matrix, _apply_gate
-from .utils_autograd import get_block_and_warp_size
+from triton_qml.utils_kernel import _load_unitary_matrix, _apply_gate
+from triton_qml.utils_autograd import get_block_and_warp_size
 
 @triton.jit
 def _fused_cz_layer_device(
@@ -275,7 +275,14 @@ def functional_apply_n_single_qubit_gate_sequence_triton(
     transforms_per_batch = 1<<(n_qubits - 1)
     output_vec = state_vec if in_place else torch.empty_like(state_vec)
 
-    processed_U_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_list]
+    is_batched_flag = 0
+    for i, U in enumerate(U_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
+    if is_batched_flag == 0:
+        processed_U_list =[U.unsqueeze(0) for U in U_list]
+    else:
+        processed_U_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_list]
     U_tensor = torch.stack(processed_U_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     state_vec_materialized = state_vec.resolve_conj()
@@ -290,11 +297,6 @@ def functional_apply_n_single_qubit_gate_sequence_triton(
 
     stride_U_n = U_tensor.stride(0) * 2
     stride_U_b = U_tensor.stride(1) * 2
-
-    is_batched_flag = 0
-    for i, U in enumerate(U_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
     
     block_size, warp_size = get_block_and_warp_size(n_qubits)
     flag_swap_axis = False if n_qubits<=15 else True
@@ -443,8 +445,22 @@ def functional_apply_fused_two_qubit_block_triton(
     batch_size = state_vec.shape[0]
     output_vec = state_vec if in_place else torch.empty_like(state_vec)
     transforms_per_batch = 1<<(n_qubits - 2)
-    processed_U_t1_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t1_list]
-    processed_U_t2_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t2_list]
+
+    is_batched_flag = 0
+    for i, U in enumerate(U_t1_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
+    for i, U in enumerate(U_t2_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1))
+
+    if is_batched_flag == 0:
+        processed_U_t1_list =[U.unsqueeze(0) for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0) for U in U_t2_list]
+    else:
+        processed_U_t1_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t2_list]
+
     U_tensor = torch.stack(processed_U_t1_list+processed_U_t2_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     state_vec_materialized = state_vec.resolve_conj()
@@ -457,18 +473,8 @@ def functional_apply_fused_two_qubit_block_triton(
     output_fp = output_vec.view(dtype)
     U_fp_ptrs = U_tensor.contiguous().view(dtype)
 
-
     stride_U_n = U_tensor.stride(0) * 2
     stride_U_b = U_tensor.stride(1) * 2
-    is_batched_flag = 0
-    for i, U in enumerate(U_t1_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
-
-    for i, U in enumerate(U_t2_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1))
-
 
     # Configure and launch the Triton kernel
     block_size, warp_size = get_block_and_warp_size(n_qubits)
@@ -716,9 +722,27 @@ def functional_apply_fused_three_qubit_block_triton(
     batch_size = state_vec.shape[0]
     output_vec = state_vec if in_place else torch.empty_like(state_vec)
     transforms_per_batch = 1<<(n_qubits - 3)
-    processed_U_t1_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t1_list]
-    processed_U_t2_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t2_list]
-    processed_U_t3_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t3_list]
+
+    is_batched_flag = 0
+    for i, U in enumerate(U_t1_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
+    for i, U in enumerate(U_t2_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1))
+    for i, U in enumerate(U_t3_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1+n_gates_t2))
+
+    if is_batched_flag == 0:
+        processed_U_t1_list =[U.unsqueeze(0) for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0) for U in U_t2_list]
+        processed_U_t3_list =[U.unsqueeze(0) for U in U_t3_list]
+    else:
+        processed_U_t1_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t2_list]
+        processed_U_t3_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t3_list]
+    
     U_tensor = torch.stack(processed_U_t1_list + processed_U_t2_list + processed_U_t3_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     state_vec_materialized = state_vec.resolve_conj()
@@ -731,21 +755,8 @@ def functional_apply_fused_three_qubit_block_triton(
     output_fp = output_vec.view(dtype)
     U_fp_ptrs = U_tensor.contiguous().view(dtype)
 
-
     stride_U_n = U_tensor.stride(0) * 2
     stride_U_b = U_tensor.stride(1) * 2
-    is_batched_flag = 0
-    for i, U in enumerate(U_t1_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
-
-    for i, U in enumerate(U_t2_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1))
-
-    for i, U in enumerate(U_t3_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1+n_gates_t2))
 
     # Configure and launch the Triton kernel
     block_size, warp_size = get_block_and_warp_size(n_qubits)

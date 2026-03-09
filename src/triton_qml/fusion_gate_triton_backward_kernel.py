@@ -1,10 +1,10 @@
 import torch
 import triton
 import triton.language as tl
-from .utils_kernel import (
+from triton_qml.utils_kernel import (
     _load_unitary_matrix, _multiply_complex_numbers_real, _multiply_complex_numbers_imag, _apply_gate
 )
-from .utils_autograd import get_block_and_warp_size
+from triton_qml.utils_autograd import get_block_and_warp_size
 
 @triton.jit
 def _backward_step(
@@ -154,11 +154,22 @@ def get_n_single_qubit_gate_sequence_backward_v2(
     output_grad_state_vec = torch.empty_like(grad_output)
     transforms_per_batch = 1<<(n_qubits-1)
 
-    processed_U_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_list]
-    U_tensor = torch.stack(processed_U_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
-    processed_dU_dtheta_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_list]
-    dU_dtheta_tensor = torch.stack(processed_dU_dtheta_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
+    is_batched_flag = 0
+    for i, U in enumerate(U_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
 
+    if is_batched_flag == 0:
+        processed_U_list = [U.unsqueeze(0) for U in U_list]
+    else:
+        processed_U_list = [U if U.ndim == 3 else U.unsqueeze(0).expand(batch_size, 2, 2) for U in U_list]
+    U_tensor = torch.stack(processed_U_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
+
+    if is_batched_flag == 0:
+        processed_dU_dtheta_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_list]
+    else:
+        processed_dU_dtheta_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_list]
+    dU_dtheta_tensor = torch.stack(processed_dU_dtheta_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     final_state_vec_materialized = final_state_vec.resolve_conj()
     if final_state_vec.dtype==torch.complex64:
@@ -182,11 +193,7 @@ def get_n_single_qubit_gate_sequence_backward_v2(
     stride_U_b = U_tensor.stride(1) * 2
     stride_grad_params = output_grad_params_theta.stride(0)
 
-    is_batched_flag = 0
-    for i, U in enumerate(U_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
-    
+
     block_size, warp_size = get_block_and_warp_size(n_qubits)
     # (512, 8) or (256,4)
     #block_size = 1024
@@ -550,12 +557,29 @@ def get_fused_two_qubit_block_backward_triton_v3(final_state_vec: torch.Tensor, 
     output_grad_state_vec = torch.empty_like(grad_output)
     transforms_per_batch = 1<<(n_qubits-2)
 
-    processed_U_t1_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t1_list]
-    processed_U_t2_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t2_list]
+    is_batched_flag = 0
+    for i, U in enumerate(U_t1_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
+    for i, U in enumerate(U_t2_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1))
+
+
+    if is_batched_flag == 0:
+        processed_U_t1_list = [U.unsqueeze(0) for U in U_t1_list]
+        processed_U_t2_list = [U.unsqueeze(0) for U in U_t2_list]
+    else:
+        processed_U_t1_list = [U if U.ndim == 3 else U.unsqueeze(0).expand(batch_size, 2, 2) for U in U_t1_list]
+        processed_U_t2_list = [U if U.ndim == 3 else U.unsqueeze(0).expand(batch_size, 2, 2) for U in U_t2_list]
     U_tensor = torch.stack(processed_U_t1_list+processed_U_t2_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
-    processed_dU_dtheta_t1_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t1_list]
-    processed_dU_dtheta_t2_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t2_list]
+    if is_batched_flag == 0:
+        processed_dU_dtheta_t1_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t1_list]
+        processed_dU_dtheta_t2_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t2_list]
+    else:
+        processed_dU_dtheta_t1_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_t1_list]
+        processed_dU_dtheta_t2_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_t2_list]
     dU_dtheta = torch.stack(processed_dU_dtheta_t1_list+processed_dU_dtheta_t2_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     final_state_vec_materialized = final_state_vec.resolve_conj()
@@ -577,15 +601,6 @@ def get_fused_two_qubit_block_backward_triton_v3(final_state_vec: torch.Tensor, 
     stride_U_n = U_tensor.stride(0) * 2
     stride_U_b = U_tensor.stride(1) * 2
     stride_grad_params = output_grad_params_theta.stride(0)
-
-    is_batched_flag = 0
-    for i, U in enumerate(U_t1_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
-
-    for i, U in enumerate(U_t2_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1))
 
     # Configure and launch the Triton kernel
     # grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
@@ -1023,14 +1038,35 @@ def get_fused_three_qubit_block_backward_triton(final_state_vec: torch.Tensor, g
     output_grad_state_vec = torch.empty_like(grad_output)
     transforms_per_batch = 1<<(n_qubits-3)
 
-    processed_U_t1_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t1_list]
-    processed_U_t2_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t2_list]
-    processed_U_t3_list = [U if U.ndim == 3 else U.unsqueeze(0) for U in U_t3_list]
+    is_batched_flag = 0
+    for i, U in enumerate(U_t1_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<i)
+    for i, U in enumerate(U_t2_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1))
+    for i, U in enumerate(U_t3_list):
+        if U.ndim == 3:
+            is_batched_flag |= (1<<(i+n_gates_t1+n_gates_t2))
+
+    if is_batched_flag==0:
+        processed_U_t1_list =[U.unsqueeze(0) for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0) for U in U_t2_list]
+        processed_U_t3_list =[U.unsqueeze(0) for U in U_t3_list]
+    else:
+        processed_U_t1_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t1_list]
+        processed_U_t2_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t2_list]
+        processed_U_t3_list =[U.unsqueeze(0).expand(batch_size, 2, 2) if U.ndim == 2 else U for U in U_t3_list]
     U_tensor = torch.stack(processed_U_t1_list + processed_U_t2_list + processed_U_t3_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
-    processed_dU_dtheta_t1_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t1_list]
-    processed_dU_dtheta_t2_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t2_list]
-    processed_dU_dtheta_t3_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t3_list]
+    if is_batched_flag==0:
+        processed_dU_dtheta_t1_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t1_list]
+        processed_dU_dtheta_t2_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t2_list]
+        processed_dU_dtheta_t3_list = [dU_dtheta.unsqueeze(0) for dU_dtheta in dU_dtheta_t3_list]
+    else:
+        processed_dU_dtheta_t1_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_t1_list]
+        processed_dU_dtheta_t2_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_t2_list]
+        processed_dU_dtheta_t3_list = [dU_dtheta if dU_dtheta.ndim == 3 else dU_dtheta.unsqueeze(0).expand(batch_size, 2, 2) for dU_dtheta in dU_dtheta_t3_list]
     dU_dtheta = torch.stack(processed_dU_dtheta_t1_list + processed_dU_dtheta_t2_list + processed_dU_dtheta_t3_list, dim=0).contiguous() # (n_gates,b or 1,2,2)
 
     final_state_vec_materialized = final_state_vec.resolve_conj()
@@ -1051,19 +1087,6 @@ def get_fused_three_qubit_block_backward_triton(final_state_vec: torch.Tensor, g
     stride_U_n = U_tensor.stride(0) * 2
     stride_U_b = U_tensor.stride(1) * 2
     stride_grad_params = output_grad_params_theta.stride(0)
-
-    is_batched_flag = 0
-    for i, U in enumerate(U_t1_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<i)
-
-    for i, U in enumerate(U_t2_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1))
-
-    for i, U in enumerate(U_t3_list):
-        if U.ndim == 3:
-            is_batched_flag |= (1<<(i+n_gates_t1+n_gates_t2))
 
     # Configure and launch the Triton kernel
     # grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)

@@ -2,8 +2,8 @@ import torch
 import triton
 import triton.language as tl
 from torch.autograd import Function
-from .utils_autograd import _get_complex_dtype, get_block_and_warp_size
-from .utils_kernel import _apply_gate, _parity_jit # _load_unitary_matrix
+from triton_qml.utils_autograd import _get_complex_dtype, get_block_and_warp_size
+from triton_qml.utils_kernel import _apply_gate, _parity_jit # _load_unitary_matrix
 
 @triton.jit
 def _load_unitary_matrix(

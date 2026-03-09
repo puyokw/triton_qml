@@ -3,7 +3,7 @@ from torch import Tensor
 import triton
 import triton.language as tl
 from torch.autograd import Function
-from .custom_gate_triton_kernel import apply_diagonal_gate_triton, functional_apply_gate_triton, apply_cz_triton, apply_cnot_triton, apply_swap_triton, functional_apply_pauli_x_string_triton, functional_apply_pauli_z_string_triton
+from triton_qml.gate_triton_kernel import apply_diagonal_gate_triton, functional_apply_gate_triton, apply_cz_triton, apply_cnot_triton, apply_swap_triton, functional_apply_pauli_x_string_triton, functional_apply_pauli_z_string_triton
 
 
 class TritonGateAutogradCZ(Function):

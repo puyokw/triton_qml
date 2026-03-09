@@ -1,16 +1,16 @@
 from torch.autograd import Function
 import torch
 from torch import Tensor
-from .custom_gate_triton_kernel import functional_apply_gate_triton
-from .custom_fusion_gate_triton_kernel import (
+from triton_qml.gate_triton_kernel import functional_apply_gate_triton
+from triton_qml.fusion_gate_triton_kernel import (
     functional_apply_n_single_qubit_gate_sequence_triton, 
     apply_fused_cz_triton, apply_fused_cnot_triton, 
     functional_apply_fused_two_qubit_block_triton, 
     functional_apply_fused_three_qubit_block_triton
 )
-from .custom_gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES, _create_Rx_matrix, _create_Ry_matrix, _calculate_dU_dtheta_rx, _calculate_dU_dtheta_ry
-from .utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
-from .custom_fusion_gate_triton_backward_kernel import (
+from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES, _create_Rx_matrix, _create_Ry_matrix, _calculate_dU_dtheta_rx, _calculate_dU_dtheta_ry
+from triton_qml.utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
+from triton_qml.fusion_gate_triton_backward_kernel import (
     get_n_single_qubit_gate_sequence_backward_v2, 
     get_fused_two_qubit_block_backward_triton_v3, 
     get_fused_three_qubit_block_backward_triton

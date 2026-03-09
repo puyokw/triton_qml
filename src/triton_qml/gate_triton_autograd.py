@@ -3,9 +3,9 @@ from torch import Tensor
 import triton
 import triton.language as tl
 from torch.autograd import Function
-from .custom_gate_triton_kernel import apply_diagonal_gate_triton, functional_apply_gate_triton
-from .utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
-from .custom_fusion_gate_triton_backward_kernel import get_single_qubit_gate_backward
+from triton_qml.gate_triton_kernel import apply_diagonal_gate_triton, functional_apply_gate_triton
+from triton_qml.utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
+from triton_qml.fusion_gate_triton_backward_kernel import get_single_qubit_gate_backward
 
 def _create_Rx_matrix(theta: Tensor) -> Tensor:
     complex_dtype = _get_complex_dtype(theta)

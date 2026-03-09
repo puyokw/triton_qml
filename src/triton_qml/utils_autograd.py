@@ -2,7 +2,7 @@ import torch
 from torch import Tensor
 from torch.autograd import Function
 
-from .utils_kernel import calc_exp_val_triton, calc_exp_val_bwd_triton
+from triton_qml.utils_kernel import calc_exp_val_triton, calc_exp_val_bwd_triton
 
 def get_block_and_warp_size(n_qubits):
     block_size = 1024
