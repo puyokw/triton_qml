@@ -5,7 +5,7 @@ import triton
 import triton.testing
 import pandas as pd
 import gc
-from ..custom_quantum_simulator import FunctionalQuantumSimulator
+from triton_qml.simulator import FunctionalQuantumSimulator
 
 import os
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
@@ -20,31 +20,6 @@ dtype = 'float32'
 # flag_memory_save = False
 expected_dtype = torch.float64 if dtype=='float64' else torch.float32
 
-class PytorchNativeCircuit(torch.nn.Module):
-    def __init__(self, n_qubits, obs, max_depth, block_size, flag_memory_save):
-        super().__init__()
-        self.obs = obs
-        self.pytorch_sim = FunctionalQuantumSimulator(
-            n_qubits, device=device, backend_type='pytorch', dtype_str=dtype, memory_save_mode=flag_memory_save
-        )
-        self.max_depth = max_depth
-        self.block_size = block_size
-        self.theta = torch.nn.Parameter(torch.randn(3*n_qubits*max_depth))
-        # self.n_fusion_gates = n_fusion_gates
-    def forward(self, state_vec):
-        def hea_block(state_vec, s_idx):
-            for j in range(self.block_size):
-                for i in range(n_qubits):
-                    state_vec = self.pytorch_sim.apply_Rx_gate(state_vec, self.theta[3*i+0+j*3*n_qubits+s_idx], i)
-                    state_vec = self.pytorch_sim.apply_Ry_gate(state_vec, self.theta[3*i+1+j*3*n_qubits+s_idx], i)
-                    state_vec = self.pytorch_sim.apply_Rz_gate(state_vec, self.theta[3*i+2+j*3*n_qubits+s_idx], i)
-                for i in range(n_qubits):
-                    state_vec = self.pytorch_sim.apply_cz_gate(state_vec, i, (i+1)%n_qubits)
-            return state_vec
-        for d in range(self.max_depth//self.block_size):
-            state_vec = checkpoint.checkpoint(hea_block, state_vec, 3*n_qubits*d*self.block_size, use_reentrant=False)
-        exp_val = self.pytorch_sim.calc_exp_val(state_vec, observable=self.obs)
-        return exp_val
 
 # --- Triton Fused バージョンのモデル ---
 class TritonFusedCircuit(torch.nn.Module):
@@ -76,7 +51,7 @@ class TritonFusedCircuit(torch.nn.Module):
                     )
                 elif (n_qubits%3)==1:
                     state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                        state_vec, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]], n_qubits-1)
+                        state_vec, n_qubits-1, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]])
                 state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [i for i in range(n_qubits)], [(i+1)%n_qubits for i in range(n_qubits)])
             return state_vec
         for d in range(self.max_depth//self.block_size):
@@ -134,51 +109,45 @@ def run_benchmark(n_qubits, model_class, observable, max_depth, block_size,
 
 # --- メインの実行部分 ---
 implementations = {
-    "PyTorch Native": PytorchNativeCircuit,
+    #"PyTorch Native": PytorchNativeCircuit,
     "Triton Fused": TritonFusedCircuit,
     "Triton Fused(mem save)": TritonFusedCircuit,
 }
 
 n_qubits = 20
-max_depth = 100
-total_samples = 1000
+max_depth = 1000
+total_samples = 1
+block_size_list = [1,2,5,10,20,50,100]
 results_list = []
 
 print("Running benchmarks (Forward + Backward)...")
 obs = "IXYZ"*(n_qubits//4)+"IXYZ"[:(n_qubits%4)]
 
 for name, model_cls in implementations.items():
-    # 設定の分岐
-    if name == "PyTorch Native":
-        block_size = 1
-        mini_batch_size = 60
-    elif name == "Triton Fused":
-        block_size = 4
-        mini_batch_size = 180
-    elif name=="Triton Fused(mem save)":
-        block_size = 5
-        mini_batch_size = 250
-    flag_memory_save = True if name=="Triton Fused(mem save)" else False
-    
-    try:
-        result = run_benchmark(
-            n_qubits, model_cls, obs, max_depth, block_size, 
-            total_samples, mini_batch_size, flag_memory_save, device=device
-        )
-        result["n_qubits"] = n_qubits
-        result["Implementation"] = name
-        result["depth"] = max_depth
-        result["block_size"] = block_size
-        results_list.append(result)
+    for block_size in block_size_list:
+        # if name=="Triton Fused(mem save)":
+        mini_batch_size = 1
+        flag_memory_save = True if name=="Triton Fused(mem save)" else False
+        
+        try:
+            result = run_benchmark(
+                n_qubits, model_cls, obs, max_depth, block_size, 
+                total_samples, mini_batch_size, flag_memory_save, device=device
+            )
+            result["n_qubits"] = n_qubits
+            result["Implementation"] = name
+            result["depth"] = max_depth
+            result["block_size"] = block_size
+            results_list.append(result)
 
-        print(f"{n_qubits}qubits: {name}: "
-              f"Mini Batch={result['Mini Batch']}, "
-              f"Time={result['Total Time (ms)']:.1f}ms, "
-              f"Throughput={result['Throughput (samples/sec)']:.1f}/sec, "
-              f"PeakMem={result['Peak Memory (MB)']:.1f}MB")
-    except RuntimeError as e:
-        print(f"{n_qubits}qubits: {name}: Failed (OOM or Error) - {e}")
-        torch.cuda.empty_cache()
+            print(f"{n_qubits}qubits: {name}: "
+                f"Mini Batch={result['Mini Batch']}, "
+                f"Time={result['Total Time (ms)']:.1f}ms, "
+                f"Throughput={result['Throughput (samples/sec)']:.1f}/sec, "
+                f"PeakMem={result['Peak Memory (MB)']:.1f}MB")
+        except RuntimeError as e:
+            print(f"{n_qubits}qubits: {name}: Failed (OOM or Error) - {e}")
+            torch.cuda.empty_cache()
 
 df = pd.DataFrame(results_list)
 
@@ -193,4 +162,4 @@ print(df.to_string(index=False, formatters={
     "Total Time (ms)": "{:.1f}".format,
     "Peak Memory (MB)": "{:.3f}".format
 }))
-df.to_csv(f"benchmark_{current_device_name}_100_hea_fixed_block.csv", index=False)
+df.to_csv(f"benchmark_{current_device_name}_hea_opt_block_scalability.csv", index=False)

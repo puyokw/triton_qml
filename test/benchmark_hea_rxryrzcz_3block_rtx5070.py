@@ -5,7 +5,7 @@ import triton
 import triton.testing
 import pandas as pd
 import gc
-from ..custom_quantum_simulator import FunctionalQuantumSimulator
+from triton_qml.simulator import FunctionalQuantumSimulator
 
 import os
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
@@ -54,22 +54,20 @@ class TritonFusedCircuit(torch.nn.Module):
         # self.n_fusion_gates = n_fusion_gates
         
     def forward(self, state_vec):
-        N_threshold = 30
+        N_threshold = 27
         if n_qubits>=N_threshold and self.triton_sim.memory_save_mode==False:
-            # [s_idx, e_idx)
             def run_loop_block(state_vec, s_idx, e_idx):
                 for j in range(s_idx, e_idx):
-                    state_vec = self.triton_sim.apply_fused_three_qubit_block( 
+                    state_vec = self.triton_sim.apply_fused_three_qubit_block(
                         state_vec,  3*j,   ["rx", "ry", "rz"], [self.theta[9*i],   self.theta[9*i+1], self.theta[9*i+2]], 
                                     3*i+1, ["rx", "ry", "rz"], [self.theta[9*i+3], self.theta[9*i+4], self.theta[9*i+5]],
                                     3*i+2, ["rx", "ry", "rz"], [self.theta[9*i+6], self.theta[9*i+7], self.theta[9*i+8]]
                     )
                 return state_vec
-            n_fusion = 2
-            for i in range(n_qubits//(3*n_fusion)):
-                state_vec = checkpoint.checkpoint(run_loop_block, state_vec, i, i+n_fusion, use_reentrant=False)
-            idx = (n_qubits//(3*n_fusion))*(3*n_fusion) # n_qubits=29 => idx=24, n_qubits=30 => idx=30
-            idx = idx//3 # n_qubits=29 => idx=8, n_qubits=30 => idx=10
+            for i in range(n_qubits//6):
+                state_vec = checkpoint.checkpoint(run_loop_block, state_vec, i, i+2, use_reentrant=False)
+            idx = (n_qubits//6)*6 # nqubits=27, idx=24, 
+            idx = idx//3 # nqubits=27, idx=8
             for i in range(idx, n_qubits//3):
                 state_vec = self.triton_sim.apply_fused_three_qubit_block(
                     state_vec,  3*i,   ["rx", "ry", "rz"], [self.theta[9*i],   self.theta[9*i+1], self.theta[9*i+2]], 
@@ -91,7 +89,7 @@ class TritonFusedCircuit(torch.nn.Module):
         elif (n_qubits%3)==1:
             i=n_qubits-1
             state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                state_vec, ["rx", "ry", "rz"], [self.theta[3*i], self.theta[3*i+1], self.theta[3*i+2]], i)
+                state_vec, i, ["rx", "ry", "rz"], [self.theta[3*i], self.theta[3*i+1], self.theta[3*i+2]])
         state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [i for i in range(n_qubits)], [(i+1)%n_qubits for i in range(n_qubits)])
         exp_val = self.triton_sim.calc_exp_val(state_vec, self.obs)
         return exp_val
@@ -108,7 +106,7 @@ def _create_random_state(n_qubits, batch_size, device, dtype):
     return state / norm
 
 
-def estimate_max_batch_size(n_qubits, model, device, target_mem_ratio=0.8):
+def estimate_max_batch_size(n_qubits, model, device, target_mem_ratio=0.65):
     """
     メモリ消費量をプロファイリングして、安全な最大バッチサイズを推定する。
     target_mem_ratio: GPU全メモリの何割まで使うか 
@@ -176,36 +174,30 @@ def run_throughput_benchmark(n_qubits, model_class, observable, flag_memory_save
     # 最大バッチサイズの推定
     if n_qubits<=4:
         batch_size=1_000_000
-    elif n_qubits>=26 and name=="PyTorch Native":
+    elif n_qubits>=23 and name=="PyTorch Native" and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070':
         batch_size=1
-    elif n_qubits>=25 and name=="PyTorch Native":
+    elif n_qubits>=22 and name=="PyTorch Native" and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070':
         batch_size=3
-    elif n_qubits>=24 and name=="PyTorch Native":
+    elif n_qubits>=21 and name=="PyTorch Native" and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070':
         batch_size=7
-    elif n_qubits>=23 and name=="PyTorch Native":
-        batch_size=16
-    elif n_qubits>=29 and name=="Triton Fused":
-        batch_size=1
-    elif n_qubits>=28 and name=="Triton Fused":
-        batch_size=3
-    elif n_qubits>=27 and name=="Triton Fused":
-        batch_size=6
     elif n_qubits>=26 and name=="Triton Fused":
-        batch_size=13
-    #elif n_qubits>=25 and name=="Triton Fused":
-    #    batch_size=24
-    elif n_qubits>=30 and name=="Triton Fused(mem save)":
         batch_size=1
-    elif n_qubits>=29 and name=="Triton Fused(mem save)":
-        batch_size=2
-    elif n_qubits>=28 and name=="Triton Fused(mem save)":
-        batch_size=4
+    elif n_qubits>=25 and name=="Triton Fused":
+        batch_size=3
+    elif n_qubits>=24 and name=="Triton Fused":
+        batch_size=6
+    elif n_qubits>=23 and name=="Triton Fused":
+        batch_size=12
     elif n_qubits>=27 and name=="Triton Fused(mem save)":
-        batch_size=8
+        batch_size=1
     elif n_qubits>=26 and name=="Triton Fused(mem save)":
-        batch_size=18
-    #elif n_qubits>=25 and name=="Triton Fused(mem save)":
-    #    batch_size=32
+        batch_size=2
+    elif n_qubits>=25 and name=="Triton Fused(mem save)":
+        batch_size=4
+    elif n_qubits>=24 and name=="Triton Fused(mem save)":
+        batch_size=8
+    elif n_qubits>=23 and name=="Triton Fused(mem save)":
+        batch_size=16
     else:
         batch_size = estimate_max_batch_size(n_qubits, model, device)
     
@@ -247,9 +239,15 @@ print("Running benchmarks (Forward + Backward)...")
 for n_qubits in n_qubits_list:
     obs = "IXYZ"*(n_qubits//4)+"IXYZ"[:(n_qubits%4)]
     for name, model_cls in implementations.items():
-        if n_qubits>=27 and name=="PyTorch Native":
+        if n_qubits>=24 and name=="PyTorch Native" and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070':
+            continue
+        if n_qubits>27 and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070':
             continue
         flag_memory_save = True if name=="Triton Fused(mem save)" else False
+        # result = run_full_step_benchmark(n_qubits, model_cls, obs, flag_memory_save)
+        # result["n_qubits"] = n_qubits
+        # result["Implementation"] = name
+        # results_list.append(result)
         try:
             result = run_throughput_benchmark(n_qubits, model_cls, obs, flag_memory_save, device=device)
             result["n_qubits"] = n_qubits

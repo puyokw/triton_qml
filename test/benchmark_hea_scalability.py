@@ -5,7 +5,7 @@ import triton
 import triton.testing
 import pandas as pd
 import gc
-from ..custom_quantum_simulator import FunctionalQuantumSimulator
+from triton_qml.simulator import FunctionalQuantumSimulator
 
 import os
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
@@ -51,7 +51,7 @@ class TritonFusedCircuit(torch.nn.Module):
                     )
                 elif (n_qubits%3)==1:
                     state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                        state_vec, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]], n_qubits-1)
+                        state_vec, n_qubits-1, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]])
                 state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [i for i in range(n_qubits)], [(i+1)%n_qubits for i in range(n_qubits)])
             return state_vec
         for d in range(self.max_depth//self.block_size):

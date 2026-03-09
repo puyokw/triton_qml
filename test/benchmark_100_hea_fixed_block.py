@@ -5,7 +5,7 @@ import triton
 import triton.testing
 import pandas as pd
 import gc
-from ..custom_quantum_simulator import FunctionalQuantumSimulator
+from triton_qml.simulator import FunctionalQuantumSimulator
 
 import os
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
@@ -76,7 +76,7 @@ class TritonFusedCircuit(torch.nn.Module):
                     )
                 elif (n_qubits%3)==1:
                     state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                        state_vec, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]], n_qubits-1)
+                        state_vec, n_qubits-1, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]])
                 state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [i for i in range(n_qubits)], [(i+1)%n_qubits for i in range(n_qubits)])
             return state_vec
         for d in range(self.max_depth//self.block_size):
@@ -96,21 +96,27 @@ def _create_random_state(n_qubits, batch_size, device, dtype):
     return state / norm
 
 
-def run_benchmark(n_qubits, model_class, observable, max_depth, block_size, flag_memory_save, device='cuda'):    
-    # モデルの準備
+def run_benchmark(n_qubits, model_class, observable, max_depth, block_size, 
+                  total_samples, mini_batch_size, flag_memory_save, device='cuda'):
     torch.cuda.empty_cache()
     gc.collect()
     model = model_class(n_qubits, observable, max_depth, block_size, flag_memory_save).to(device)
     
-    batch_size = 1 # estimate_max_batch_size(n_qubits, model, device)
-    
     # 入力データの準備
     dtype_c = torch.complex64
-    initial_state = _create_random_state(n_qubits, batch_size, device, dtype_c)
+    all_input_states = _create_random_state(n_qubits, total_samples, device, dtype_c)
 
     def func_to_run():
-        output_state = model(initial_state)
-        output_state.sum().backward()
+        model.zero_grad(set_to_none=True)
+        num_batches = total_samples // mini_batch_size
+        if total_samples % mini_batch_size !=0:
+            num_batches += 1
+        for i in range(num_batches):
+            start_idx = i * mini_batch_size
+            end_idx = min((i + 1) * mini_batch_size, total_samples)
+            batch_data = all_input_states[start_idx:end_idx]
+            output_state = model(batch_data)
+            output_state.sum().backward()
     
     ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, rep=1000, quantiles=[0.5, 0.2, 0.8])
 
@@ -119,8 +125,10 @@ def run_benchmark(n_qubits, model_class, observable, max_depth, block_size, flag
     peak_mem_mb = torch.cuda.max_memory_allocated(device) / 1e6
     
     return {
-        "Batch Size": batch_size,
-        "Time (ms)": ms,
+        "Total Samples": total_samples,
+        "Mini Batch": mini_batch_size,
+        "Total Time (ms)": ms,
+        "Throughput (samples/sec)": total_samples / (ms / 1000),
         "Peak Memory (MB)": peak_mem_mb
     }
 
@@ -133,38 +141,56 @@ implementations = {
 
 n_qubits = 20
 max_depth = 100
-block_size_list = [1, 2, 4, 5, 10, 20, 50, 100]
+total_samples = 1000
 results_list = []
 
 print("Running benchmarks (Forward + Backward)...")
 obs = "IXYZ"*(n_qubits//4)+"IXYZ"[:(n_qubits%4)]
-for block_size in block_size_list:
-    for name, model_cls in implementations.items():
-        flag_memory_save = True if name=="Triton Fused(mem save)" else False
-        try:
-            result = run_benchmark(n_qubits, model_cls, obs, max_depth, block_size, flag_memory_save, device=device)
-            result["n_qubits"] = n_qubits
-            result["Implementation"] = name
-            result["depth"] = max_depth
-            result["block_size"] = block_size
-            results_list.append(result)
-            print(f"{n_qubits}qubits:  {name}: Batch={result['Batch Size']}, depth={result['depth']}, block_size={result['block_size']}, "+\
-                    f"latency={result['Time (ms)']}ms, peak_memory={result['Peak Memory (MB)']} MB")
-        except RuntimeError as e:
-            print(f"{n_qubits}qubits:  {name}: Failed (OOM or Error) - {e}")
-            torch.cuda.empty_cache()
+
+for name, model_cls in implementations.items():
+    # 設定の分岐
+    if name == "PyTorch Native":
+        block_size = 1
+        mini_batch_size = 60
+    elif name == "Triton Fused":
+        block_size = 4
+        mini_batch_size = 180
+    elif name=="Triton Fused(mem save)":
+        block_size = 5
+        mini_batch_size = 250
+    flag_memory_save = True if name=="Triton Fused(mem save)" else False
+    
+    try:
+        result = run_benchmark(
+            n_qubits, model_cls, obs, max_depth, block_size, 
+            total_samples, mini_batch_size, flag_memory_save, device=device
+        )
+        result["n_qubits"] = n_qubits
+        result["Implementation"] = name
+        result["depth"] = max_depth
+        result["block_size"] = block_size
+        results_list.append(result)
+
+        print(f"{n_qubits}qubits: {name}: "
+              f"Mini Batch={result['Mini Batch']}, "
+              f"Time={result['Total Time (ms)']:.1f}ms, "
+              f"Throughput={result['Throughput (samples/sec)']:.1f}/sec, "
+              f"PeakMem={result['Peak Memory (MB)']:.1f}MB")
+    except RuntimeError as e:
+        print(f"{n_qubits}qubits: {name}: Failed (OOM or Error) - {e}")
+        torch.cuda.empty_cache()
 
 df = pd.DataFrame(results_list)
 
 
 # --- 表示用の整形 ---
 # カラムの順番を整える
-display_cols = ["n_qubits", "Implementation", "Batch Size", "depth", "block_size", "Time (ms)", "Peak Memory (MB)"]
+display_cols = ["n_qubits", "Implementation", "depth", "Total Samples", "Mini Batch", "block_size", "Total Time (ms)", "Peak Memory (MB)"]
 df = df[display_cols]
 
 # formattersを使って小数点以下の表示桁数を調整して見やすくする
 print(df.to_string(index=False, formatters={
-    "Time (ms)": "{:.1f}".format,
+    "Total Time (ms)": "{:.1f}".format,
     "Peak Memory (MB)": "{:.3f}".format
 }))
-df.to_csv(f"benchmark_{current_device_name}_100_hea_block_opt.csv", index=False)
+df.to_csv(f"benchmark_{current_device_name}_100_hea_fixed_block.csv", index=False)

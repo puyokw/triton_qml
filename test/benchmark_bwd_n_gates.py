@@ -1,9 +1,9 @@
 import torch
 import triton
 import triton.testing
-from ..custom_gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES
-from ..custom_fusion_gate_triton_backward_kernel import get_n_single_qubit_gate_sequence_backward_v2
-from ..custom_gate_triton_kernel import functional_apply_gate_triton
+from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES
+from triton_qml.fusion_gate_triton_backward_kernel import get_n_single_qubit_gate_sequence_backward_v2
+from triton_qml.gate_triton_kernel import functional_apply_gate_triton
 
 import pandas as pd
 
