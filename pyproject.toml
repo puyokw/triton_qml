@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "triton-qml"
+version = "0.0.1"
+description = "Fast and memory-efficient classical simulation of QML via Triton"
+readme = "README.md"
+authors =[
+    {name = "Yoshiaki Kawase", email = "ykawase@g.ecc.u-tokyo.ac.jp"}
+]
+requires-python = ">=3.8"
+
+dependencies =[
+    "torch>=2.0.0",
+    "triton>=2.1.0"
+]
+
+[project.urls]
+Homepage = "https://github.com/puyokw/triton_qml"
+
+[project.optional-dependencies]
+
+dev =[
+    "parameterized",
+    "pandas"
+]
+
+[tool.setuptools.packages.find]
+include =["triton_qml*"]
+exclude = []
+
+where = ["src"]
