@@ -20,13 +20,6 @@ cd triton_qml
 pip install . 
 ```
 
-```
-python3 -m venv test_env
-source test_env/bin/activate
-pip install .
-```
-deactivate
-
 ## Usage
 
 ```python
