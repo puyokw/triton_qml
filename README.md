@@ -1,8 +1,8 @@
 # Triton-QML: Fast and Memory-Efficient Classical Simulation of Quantum Machine Learning
-
+[![PyPI version](https://badge.fury.io/py/triton-qml.svg)](https://badge.fury.io/py/triton-qml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.1+-ee4c2c.svg)](https://pytorch.org/)
 [![Triton](https://img.shields.io/badge/Triton-optimized-blueviolet.svg)](https://github.com/openai/triton)
 
 This repository provides the official implementation of the paper:  
@@ -14,6 +14,11 @@ This master branch is under development as a general-purpose quantum circuit sim
 with a strong focus on accelerating Quantum Machine Learning and Variational Quantum Algorithms.
 
 ## Installation
+You can easily install our library using `pip`:
+```bash
+pip install triton-qml
+```
+You can also install it from source:
 ```bash
 git clone https://github.com/puyokw/triton_qml.git
 cd triton_qml
