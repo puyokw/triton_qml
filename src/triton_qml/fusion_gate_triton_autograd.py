@@ -3,17 +3,19 @@ import torch
 from torch import Tensor
 from triton_qml.gate_triton_kernel import functional_apply_gate_triton
 from triton_qml.fusion_gate_triton_kernel import (
+    functional_apply_n_1q_pauli_rotation_gate_sequence_triton, 
     functional_apply_n_single_qubit_gate_sequence_triton, 
     apply_fused_cz_triton, apply_fused_cnot_triton, 
     functional_apply_fused_two_qubit_block_triton, 
     functional_apply_fused_three_qubit_block_triton
 )
-from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES, _create_Rx_matrix, _create_Ry_matrix, _calculate_dU_dtheta_rx, _calculate_dU_dtheta_ry
+from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES, GATE_NAME_TO_ID
 from triton_qml.utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
 from triton_qml.fusion_gate_triton_backward_kernel import (
     get_n_single_qubit_gate_sequence_backward_v2, 
     get_fused_two_qubit_block_backward_triton_v3, 
-    get_fused_three_qubit_block_backward_triton
+    get_fused_three_qubit_block_backward_triton, 
+    get_n_1q_pauli_rotation_gate_sequence_backward
 )
 
 class FusedCZLayerAutograd(Function):
@@ -63,6 +65,42 @@ class FusedCNOTLayerAutograd(Function):
         # forwardの入力 (state_vec, control_list, target_list) に対応
         return grad_state_vec, None, None, None
 
+
+class NConsecutive1QPauliRotatinGatesAutograd(Function):
+    """
+    同一の1つのtarget_qubitに作用する「N個」の連続したsingle Pauli rotation gates
+    """
+    @staticmethod
+    def forward(ctx, state_vec: Tensor, 
+                gate_names: list[str], 
+                n_qubits: int, target_qubit: int, memory_save_mode: bool, *gate_params: Tensor):
+
+        ctx.n_qubits = n_qubits
+        ctx.target_qubit = target_qubit
+        ctx.gate_names = gate_names
+        
+        theta_list = [t for t in gate_params]
+        axis_list = [GATE_NAME_TO_ID[name] for name in gate_names]
+        
+        # output_vec = state_vec.clone()
+        output_vec = functional_apply_n_1q_pauli_rotation_gate_sequence_triton(state_vec, theta_list, axis_list, n_qubits, target_qubit, in_place=False)
+        save_state_for_backward(ctx, output_vec, *gate_params, memory_save_mode=memory_save_mode)
+        return output_vec
+
+    @staticmethod
+    def backward(ctx, grad_output: Tensor):
+        saved_tensors = load_state_from_backward(ctx)
+        final_state_vec = saved_tensors[0]
+        gate_params = saved_tensors[1:]
+
+        n_qubits = ctx.n_qubits
+        target_qubit = ctx.target_qubit
+        gate_names = ctx.gate_names
+        
+        theta_list = [t for t in gate_params]
+        axis_list = [GATE_NAME_TO_ID[name] for name in gate_names]
+        final_grad_state_vec, grad_params = get_n_1q_pauli_rotation_gate_sequence_backward(final_state_vec, grad_output, theta_list, axis_list, n_qubits, target_qubit)
+        return final_grad_state_vec, None, None, None, None, *grad_params
 
 class NConsecutiveSingleQubitGatesAutograd(Function):
     """

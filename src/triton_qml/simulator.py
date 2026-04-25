@@ -10,6 +10,7 @@ from triton_qml.constant_gate_triton_autograd import (
     TritonGateAutogradCZ, TritonGateAutogradCNOT, TritonGateAutogradSWAP
 )
 from triton_qml.fusion_gate_triton_autograd import (
+    NConsecutive1QPauliRotatinGatesAutograd, 
     NConsecutiveSingleQubitGatesAutograd,FusedCZLayerAutograd, FusedCNOTLayerAutograd, 
     FusedTwoQubitBlockAutograd, FusedThreeQubitBlockAutograd
 )
@@ -233,6 +234,13 @@ class PyTorchBackend:
             state_vec = self.apply_cnot_gate(state_vec, c, t)
         return state_vec
 
+    def apply_single_qubit_pauli_rotation_gate_sequence(self, state_vec: Tensor, target_qubit: int, gate_name_list, gate_params_list) -> Tensor:
+        assert len(gate_name_list)==len(gate_params_list)
+        gate_dict = {'rx': self.apply_rx_gate, 'ry': self.apply_ry_gate, 'rz': self.apply_rz_gate}
+        for gate_name, gate_param in zip(gate_name_list, gate_params_list):
+            state_vec = gate_dict[gate_name](state_vec, gate_param, target_qubit)
+        return state_vec
+
     def apply_single_qubits_gate_sequence(self, state_vec: Tensor, target_qubit: int, gate_name_list, gate_params_list) -> Tensor:
         assert len(gate_name_list)==len(gate_params_list)
         gate_dict = {'rx': self.apply_rx_gate, 'ry': self.apply_ry_gate, 'rz': self.apply_rz_gate}
@@ -269,7 +277,6 @@ class PyTorchBackend:
         return exp_val
 
 class TritonBackend:
-    """Tritonのautograd.Functionを使った、新しい高性能エンジン"""
     def __init__(self, simulator_base: QuantumSimulatorBase, memory_save_mode):
         self.sim = simulator_base
         self.memory_save_mode = memory_save_mode
@@ -360,7 +367,11 @@ class TritonBackend:
 
     def apply_swap_gate(self, state_vec: Tensor, target_qubit1: int, target_qubit2: int):
         return TritonGateAutogradSWAP.apply(state_vec, self.sim.n_qubits, target_qubit1, target_qubit2)
-    
+
+    def apply_single_qubit_pauli_rotation_gate_sequence(self, state_vec: Tensor, target_qubit: int, gate_name_list, gate_params_list) -> Tensor:
+        assert len(gate_name_list)==len(gate_params_list)
+        return NConsecutive1QPauliRotatinGatesAutograd.apply(state_vec, gate_name_list, self.sim.n_qubits, target_qubit, self.memory_save_mode, *gate_params_list)
+
     def apply_single_qubits_gate_sequence(self, state_vec: Tensor, target_qubit: int, 
                                           gate_name_list: list[str], gate_params_list: list[Tensor]) -> Tensor:
         assert len(gate_name_list)==len(gate_params_list)
@@ -464,6 +475,10 @@ class FunctionalQuantumSimulator(QuantumSimulatorBase):
 
     def apply_swap_gate(self, state_vec: Tensor, target_qubit1: int, target_qubit2: int):
         return self.backend.apply_swap_gate(state_vec, target_qubit1, target_qubit2)
+
+    def apply_single_qubit_pauli_rotation_gate_sequence(self, state_vec: Tensor, target_qubit: int, gate_name_list, gate_params_list) -> Tensor:
+        gate_params_list = [self._validate_and_cast_theta(p, "apply_single_qubit_pauli_rotation_gate_sequence") for p in gate_params_list]
+        return self.backend.apply_single_qubit_pauli_rotation_gate_sequence(state_vec, target_qubit, gate_name_list, gate_params_list)
 
     def apply_single_qubits_gate_sequence(self, state_vec: Tensor, target_qubit: int, gate_name_list, gate_params_list) -> Tensor:
         gate_params_list = [self._validate_and_cast_theta(p, "apply_single_qubits_gate_sequence") for p in gate_params_list]
@@ -570,73 +585,3 @@ class StatefulQuantumState(QuantumSimulatorBase):
     def calc_exp_val(self, observable: str):
         return self.functional_simulator.calc_exp_val(self.state_vector, observable)
 
-if __name__ == "__main__":
-    n_qubits=3
-    n_data=5
-    n_features = 6
-    theta = torch.tensor([0.1*i for i in range(1,n_features+1)], device='cuda:0', requires_grad=True)
-    theta2 = theta.detach().clone()
-    theta3 = theta.detach().clone()
-    data = torch.rand(n_data, n_features, device='cuda:0')
-    obs_str = "YX"+"I"*(n_qubits-2)
-    #n_data=4
-    #theta2 = torch.tensor([0.1*(i+1) for i in range(5)], device='cuda:0', requires_grad=True)
-    #data2= torch.rand(n_data,n_features, device='cuda:0')
-    theta2.requires_grad_()
-    print("test FunctionalQuantumSimulator")
-    fqsim = FunctionalQuantumSimulator(n_qubits, device='cuda:0', backend_type='pytorch')
-    state_vec = fqsim.create_initial_state(n_data)
-    for i in range(n_qubits):
-        state_vec = fqsim.apply_H_gate(state_vec, i)
-        state_vec = fqsim.apply_S_gate(state_vec, i)
-    for i in range(n_qubits-1):
-        state_vec = fqsim.apply_cz_gate(state_vec,i,i+1)
-    state_vec = fqsim.apply_Rx_gate(state_vec, theta2[0], 0)
-    state_vec = fqsim.apply_Ry_gate(state_vec, theta2[1], 0)
-    state_vec = fqsim.apply_Rx_gate(state_vec, theta2[2], 1)
-    state_vec = fqsim.apply_Ry_gate(state_vec, theta2[3], 1)
-    state_vec = fqsim.apply_Rx_gate(state_vec, theta2[4], 2)
-    state_vec = fqsim.apply_Ry_gate(state_vec, theta2[5], 2)
-    for i in range(n_qubits-1):
-        state_vec = fqsim.apply_cz_gate(state_vec,i,i+1)
-    state_vec = fqsim.apply_Rx_gate(state_vec, data[:,0], 0)
-    state_vec = fqsim.apply_Ry_gate(state_vec, data[:,1], 0)
-    state_vec = fqsim.apply_Rx_gate(state_vec, data[:,2], 1)
-    state_vec = fqsim.apply_Ry_gate(state_vec, data[:,3], 1)
-    state_vec = fqsim.apply_Rx_gate(state_vec, data[:,4], 2)
-    state_vec = fqsim.apply_Ry_gate(state_vec, data[:,5], 2)
-    #print(state_vec)
-    ret = fqsim.calc_exp_val(state_vec, obs_str)
-    loss = ret.mean() 
-    loss.backward()
-    print(f"Expectation values for the batch: {ret.detach().cpu().numpy()}")
-    print(f"Final scalar loss: {loss.item()}")
-    print(f"Gradient w.r.t. theta: {theta2.grad}")
-
-    print("test fused gates")
-    flag_list = [False, True]
-    theta3.requires_grad_()
-    for i in range(2):
-        print(f"memory save mode:{flag_list[i]}")
-        fqsim = FunctionalQuantumSimulator(n_qubits, device='cuda:0', backend_type='triton', memory_save_mode=flag_list[i])
-        state_vec = fqsim.create_initial_state(n_data)
-        for j in range(n_qubits):
-            state_vec = fqsim.apply_H_gate(state_vec, j)
-            state_vec = fqsim.apply_S_gate(state_vec, j)
-        state_vec = fqsim.apply_fused_cz_gate(state_vec, [j for j in range(n_qubits-1)], [j+1 for j in range(n_qubits-1)])
-        state_vec = fqsim.apply_fused_three_qubit_block(state_vec, 0, ['rx','ry'], [theta3[0], theta3[1]], 
-                                                                   1, ['rx','ry'], [theta3[2], theta3[3]],
-                                                                   2, ['rx','ry'], [theta3[4], theta3[5]])
-        state_vec = fqsim.apply_fused_cz_gate(state_vec, [j for j in range(n_qubits-1)], [j+1 for j in range(n_qubits-1)])
-        state_vec = fqsim.apply_fused_three_qubit_block(state_vec, 0, ['rx', 'ry'], [data[:,0], data[:,1]], 
-                                                                   1, ['rx', 'ry'], [data[:,2], data[:,3]],
-                                                                   2, ['rx', 'ry'], [data[:,4], data[:,5]])
-        #print(state_vec)
-        ret = fqsim.calc_exp_val(state_vec, obs_str)
-        loss = ret.mean() 
-        loss.backward()
-        print(f"Expectation values for the batch: {ret.detach().cpu().numpy()}")
-        print(f"Final scalar loss: {loss.item()}")
-        print(f"Gradient w.r.t. theta: {theta3.grad}")
-        if theta3.grad is not None:
-            theta3.grad.zero_()

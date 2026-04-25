@@ -3,7 +3,7 @@ import triton
 import triton.language as tl
 from torch.autograd import Function
 from triton_qml.utils_autograd import _get_complex_dtype, get_block_and_warp_size
-from triton_qml.utils_kernel import _apply_gate, _parity_jit # _load_unitary_matrix
+from triton_qml.utils_kernel import _apply_1q_gate, _apply_1q_diag_gate, _parity_jit # _load_unitary_matrix
 
 @triton.jit
 def _load_unitary_matrix(
@@ -36,27 +36,6 @@ def _load_unitary_matrix(
         U11_imag = tl.load(U_ptr + 7)
     
     return U00_real, U00_imag, U01_real, U01_imag, U10_real, U10_imag, U11_real, U11_imag
-
-'''
-@triton.jit
-def _apply_gate(
-    psi0_real, psi0_imag, psi1_real, psi1_imag,
-    U00_real, U00_imag, U01_real, U01_imag,
-    U10_real, U10_imag, U11_real, U11_imag
-):
-    """
-    2つの複素数状態振幅 (psi0, psi1) にユニタリ行列Uを適用する。
-    [psi0_new] = [U00, U01] [psi0]
-    [psi1_new]   [U10, U11] [psi1]
-    """
-    # psi0_new = U00 * psi0 + U01 * psi1
-    psi0_new_real = (U00_real * psi0_real - U00_imag * psi0_imag) + (U01_real * psi1_real - U01_imag * psi1_imag)
-    psi0_new_imag = (U00_real * psi0_imag + U00_imag * psi0_real) + (U01_real * psi1_imag + U01_imag * psi1_real)
-    # psi1_new = U10 * psi0 + U11 * psi1
-    psi1_new_real = (U10_real * psi0_real - U10_imag * psi0_imag) + (U11_real * psi1_real - U11_imag * psi1_imag)
-    psi1_new_imag = (U10_real * psi0_imag + U10_imag * psi0_real) + (U11_real * psi1_imag + U11_imag * psi1_real)
-    return psi0_new_real, psi0_new_imag, psi1_new_real, psi1_new_imag
-'''
 
 @triton.jit
 def _apply_diagonal_gate_kernel(
@@ -204,7 +183,7 @@ def _apply_gate_kernel(
     
     U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
         _load_unitary_matrix(U_ptr, batch_idx, stride_U_batch, mask, IS_BATCHED)
-    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
+    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
         psi0_real, psi0_imag, psi1_real, psi1_imag,
         U_00_real, U_00_imag, U_01_real, U_01_imag, 
         U_10_real, U_10_imag, U_11_real, U_11_imag)

@@ -83,6 +83,12 @@ def _calculate_d_diag_d_theta_rz(theta: Tensor) -> tuple[Tensor, Tensor]:
 '''
 
 # ヘルパー関数や辞書を定義
+GATE_NAME_TO_ID = {
+    'rx': 0,
+    'ry': 1,
+    'rz': 2,
+}
+
 GATE_MATRIX_BUILDERS = {
     'rx': _create_Rx_matrix,
     'ry': _create_Ry_matrix,

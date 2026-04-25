@@ -2,6 +2,78 @@ import torch
 import triton
 import triton.language as tl
 
+# cos(t/2)I-i sin(t/2)X = [[c,-i s], [-i s, c]]
+@triton.jit
+def _create_Rx_matrix(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    zero = tl.zeros_like(theta)
+
+    U00_real, U00_imag = c, zero
+    U01_real, U01_imag = zero, -s
+    U10_real, U10_imag = zero, -s
+    U11_real, U11_imag = c, zero
+    return U00_real, U00_imag, U01_real, U01_imag, U10_real, U10_imag, U11_real, U11_imag
+
+# cos(t/2)I -i sin(t/2) Y = [[c,-s],[s,c]]
+@triton.jit
+def _create_Ry_matrix(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    zero = tl.zeros_like(theta)
+
+    U00_real, U00_imag =  c, zero
+    U01_real, U01_imag = -s, zero
+    U10_real, U10_imag =  s, zero
+    U11_real, U11_imag =  c, zero
+    return U00_real, U00_imag, U01_real, U01_imag, U10_real, U10_imag, U11_real, U11_imag
+
+# cos(t/2)I -i sin(t/2) Z = [[c-i s,0],[0,c+i s]]
+@triton.jit
+def _create_Rz_diag_vec(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    U00_real, U00_imag =  c, -s
+    U11_real, U11_imag =  c, s
+    return U00_real, U00_imag, U11_real, U11_imag
+
+
+# (-1/2)sin(t/2)I-i(1/2)cos(t/2)X = [[-s/2,-i c/2], [-i c/2,-s/2]]
+@triton.jit
+def _calculate_dU_dtheta_rx(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    zero = tl.zeros_like(theta)
+
+    U00_real, U00_imag = -s/2, zero
+    U01_real, U01_imag = zero, -c/2
+    U10_real, U10_imag = zero, -c/2
+    U11_real, U11_imag = -s/2, zero
+    return U00_real, U00_imag, U01_real, U01_imag, U10_real, U10_imag, U11_real, U11_imag
+
+
+# (-1/2)sin(t/2) I -i (1/2) cos(t/2) Y = [[-s/2,-c/2], [c/2,-s/2]]
+@triton.jit
+def _calculate_dU_dtheta_ry(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    zero = tl.zeros_like(theta)
+
+    U00_real, U00_imag = -s/2, zero
+    U01_real, U01_imag = -c/2, zero
+    U10_real, U10_imag =  c/2, zero
+    U11_real, U11_imag = -s/2, zero
+    return U00_real, U00_imag, U01_real, U01_imag, U10_real, U10_imag, U11_real, U11_imag
+
+# (-1/2)sin(t/2)I -i(1/2) cos(t/2) Z = [[-s/2-i(c/2),0],[0,-s/2+i(c/2)]]
+@triton.jit
+def _calculate_dU_dtheta_rz_vec(theta):
+    c = tl.cos(theta/2)
+    s = tl.sin(theta/2)
+    U00_real, U00_imag =  -s/2, -c/2
+    U11_real, U11_imag =  -s/2, c/2
+    return U00_real, U00_imag, U11_real, U11_imag
+
 
 @triton.jit
 def _load_unitary_matrix(
@@ -45,7 +117,7 @@ def _multiply_complex_numbers(
     return new_real, new_imag
 
 @triton.jit
-def _apply_gate(
+def _apply_1q_gate(
     psi0_real, psi0_imag, psi1_real, psi1_imag,
     U00_real, U00_imag, U01_real, U01_imag,
     U10_real, U10_imag, U11_real, U11_imag
@@ -60,6 +132,23 @@ def _apply_gate(
     # (U10_real * psi0_imag + U10_imag * psi0_real) + (U11_real * psi1_imag + U11_imag * psi1_real)
     psi1_new_real = _multiply_complex_numbers_real(U10_real, U10_imag, psi0_real, psi0_imag) + _multiply_complex_numbers_real(U11_real, U11_imag, psi1_real, psi1_imag)
     psi1_new_imag = _multiply_complex_numbers_imag(U10_real, U10_imag, psi0_real, psi0_imag) + _multiply_complex_numbers_imag(U11_real, U11_imag, psi1_real, psi1_imag)
+    return psi0_new_real, psi0_new_imag, psi1_new_real, psi1_new_imag
+
+@triton.jit
+def _apply_1q_diag_gate(
+    psi0_real, psi0_imag, psi1_real, psi1_imag,
+    U00_real, U00_imag, U11_real, U11_imag
+):
+    # psi0_new = U00 * psi0
+    # (U00_real * psi0_real - U00_imag * psi0_imag)
+    # (U00_real * psi0_imag + U00_imag * psi0_real)
+    psi0_new_real = _multiply_complex_numbers_real(U00_real, U00_imag, psi0_real, psi0_imag)
+    psi0_new_imag = _multiply_complex_numbers_imag(U00_real, U00_imag, psi0_real, psi0_imag)
+    # psi1_new = U11 * psi1
+    # (U11_real * psi1_real - U11_imag * psi1_imag)
+    # (U11_real * psi1_imag + U11_imag * psi1_real)
+    psi1_new_real = _multiply_complex_numbers_real(U11_real, U11_imag, psi1_real, psi1_imag)
+    psi1_new_imag = _multiply_complex_numbers_imag(U11_real, U11_imag, psi1_real, psi1_imag)
     return psi0_new_real, psi0_new_imag, psi1_new_real, psi1_new_imag
 
 @triton.jit

@@ -1,8 +1,12 @@
 import torch
 import triton
 import triton.language as tl
-from triton_qml.utils_kernel import _load_unitary_matrix, _apply_gate
+from triton_qml.utils_kernel import _load_unitary_matrix, _apply_1q_gate, _apply_1q_diag_gate
+from triton_qml.utils_kernel import (
+    _create_Rx_matrix, _create_Ry_matrix, _create_Rz_diag_vec
+)
 from triton_qml.utils_autograd import get_block_and_warp_size
+
 
 @triton.jit
 def _fused_cz_layer_device(
@@ -159,6 +163,184 @@ def apply_fused_cnot_triton(state_vec: torch.Tensor, control_masks: torch.Tensor
 
 
 @triton.jit
+def _apply_n_1q_pauli_rotation_device(
+    # --- Input state ---
+    psi0_real, psi0_imag, psi1_real, psi1_imag,
+    # --- Gate data ---
+    theta_ptr, 
+    axis_ptr, # 0: rx, 1: ry, 2: rz 
+    batch_idx,
+    mask,
+    # --- Strides & Flags ---
+    batch_size, # stride_batch,
+    IS_BATCHED_FLAGS,
+    N_GATES
+):
+    accumlated_offset = 0
+    for i in range(N_GATES):
+        # 現在のゲートのU行列へのポインタを取得
+        current_axis_ptr = axis_ptr + i
+        current_axis = tl.load(current_axis_ptr)
+        # このゲートがバッチ処理されるべきかフラグを確認
+        is_batched = ((IS_BATCHED_FLAGS >> i) & 1) == 1
+        is_batched_int = is_batched.to(tl.int32)
+        current_theta_ptr = theta_ptr + accumlated_offset + batch_idx * is_batched_int
+        theta = tl.load(current_theta_ptr, mask=mask, other=0.0)
+        accumlated_offset += (1-is_batched_int) + is_batched_int*batch_size
+        
+        if current_axis==0: # rx
+            # U_i をロード
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(theta)
+            # ゲートを適用
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_01_real, U_01_imag,
+                U_10_real, U_10_imag, U_11_real, U_11_imag
+            )
+        elif current_axis==1: # ry
+            # U_i をロード
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(theta)
+            # ゲートを適用
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_01_real, U_01_imag,
+                U_10_real, U_10_imag, U_11_real, U_11_imag
+            )
+        elif current_axis==2: # rz
+            # U_i をロード
+            U_00_real, U_00_imag, U_11_real, U_11_imag = _create_Rz_diag_vec(theta)
+            ## 対角ゲートを適用する
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_diag_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_11_real, U_11_imag
+            )
+    # 更新された状態を返す
+    return psi0_real, psi0_imag, psi1_real, psi1_imag
+
+@triton.jit
+def _apply_n_consecutive_1q_pauli_rotation_gates_kernel(
+    state_vec_ptr,
+    theta_ptr, 
+    axis_ptr,  
+    output_ptr,
+    # --- Tensor Metadata ---
+    n_qubits,           # Total number of qubits
+    target_qubit,       # The qubit to apply the gate to
+    batch_size, # batch_size of batched theta 
+    N_GATES, 
+    IS_BATCHED_FLAGS, 
+    # --- Compile-time Constants ---
+    SWAP_AXIS: tl.constexpr, 
+    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
+    IN_PLACE: tl.constexpr,
+):
+    if SWAP_AXIS:
+        batch_idx = tl.program_id(axis=1) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=0).to(tl.int64)
+    else:
+        batch_idx = tl.program_id(axis=0) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=1).to(tl.int64)
+    
+    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    transforms_per_batch = 1<<(n_qubits-1)
+    mask = offset < transforms_per_batch
+
+    # in_batch_idx = offset    
+    in_batch_idx = offset & (transforms_per_batch-1)
+
+    div_factor = 1 << target_qubit
+    c_part = in_batch_idx & (div_factor-1)
+    a_part = in_batch_idx >> target_qubit
+    idx0_in_batch = (a_part << (target_qubit + 1)) | c_part
+
+    state_vec_dim = 1 << n_qubits
+    idx0 = batch_idx * state_vec_dim + idx0_in_batch
+    idx1 = idx0 | (1 << target_qubit)
+
+    psi0_ptr = state_vec_ptr + 2 * idx0
+    psi1_ptr = state_vec_ptr + 2 * idx1
+    
+    psi0_real = tl.load(psi0_ptr, mask=mask, other=0.0)
+    psi0_imag = tl.load(psi0_ptr + 1, mask=mask, other=0.0)
+    psi1_real = tl.load(psi1_ptr, mask=mask, other=0.0)
+    psi1_imag = tl.load(psi1_ptr + 1, mask=mask, other=0.0)
+
+    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_n_1q_pauli_rotation_device(
+        psi0_real, psi0_imag, psi1_real, psi1_imag,
+        theta_ptr, 
+        axis_ptr, 
+        batch_idx,
+        mask,
+        batch_size,
+        IS_BATCHED_FLAGS,
+        N_GATES
+    )
+
+    if IN_PLACE:
+        out_ptr = state_vec_ptr
+    else:
+        out_ptr = output_ptr
+    out0_ptr = out_ptr + 2 * idx0
+    out1_ptr = out_ptr + 2 * idx1
+    
+    tl.store(out0_ptr, psi0_real, mask=mask)
+    tl.store(out0_ptr + 1, psi0_imag, mask=mask)
+    tl.store(out1_ptr, psi1_real, mask=mask)
+    tl.store(out1_ptr + 1, psi1_imag, mask=mask)
+
+def functional_apply_n_1q_pauli_rotation_gate_sequence_triton(
+        state_vec: torch.Tensor, 
+        theta_list: list[torch.Tensor], 
+        axis_list: list[int], 
+        n_qubits: int, 
+        target_qubit: int, 
+        in_place: bool = False
+    ) -> torch.Tensor:
+    n_gates = len(axis_list)
+    batch_size = state_vec.shape[0]
+    transforms_per_batch = 1<<(n_qubits - 1)
+    output_vec = state_vec if in_place else torch.empty_like(state_vec)
+
+    is_batched_flag = 0
+    for i, theta_i in enumerate(theta_list):
+        if len(theta_i)>1:
+            is_batched_flag |= (1<<i)
+    theta_tensor = torch.cat(theta_list).contiguous()
+    axis_tensor = torch.tensor(axis_list, device=state_vec.device, dtype=torch.int32).contiguous()
+
+    state_vec_materialized = state_vec.resolve_conj()
+    if state_vec.dtype==torch.complex64:
+        state_vec_fp = state_vec_materialized.view(torch.float32)
+        output_fp = output_vec.view(torch.float32)
+    elif state_vec.dtype==torch.complex128:
+        state_vec_fp = state_vec_materialized.view(torch.float64)
+        output_fp = output_vec.view(torch.float64)
+    
+    block_size, warp_size = get_block_and_warp_size(n_qubits)
+    flag_swap_axis = False if n_qubits<=15 else True
+    if flag_swap_axis:
+        grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
+    else:
+        grid = lambda meta: (batch_size, triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), ) # 2d grid
+    _apply_n_consecutive_1q_pauli_rotation_gates_kernel[grid](
+        state_vec_fp,
+        theta_tensor, 
+        axis_tensor, 
+        output_fp,
+        n_qubits, 
+        target_qubit, 
+        batch_size, 
+        N_GATES=n_gates, 
+        IS_BATCHED_FLAGS=is_batched_flag,
+        SWAP_AXIS=flag_swap_axis,
+        BLOCK_SIZE=block_size, 
+        IN_PLACE=in_place,
+        num_warps=warp_size,
+    )
+    return output_vec
+
+
+@triton.jit
 def _apply_n_gates_device(
     # --- Input state ---
     psi0_real, psi0_imag, psi1_real, psi1_imag,
@@ -183,7 +365,7 @@ def _apply_n_gates_device(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         
         # ゲートを適用
-        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
+        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
             psi0_real, psi0_imag, psi1_real, psi1_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
@@ -383,12 +565,12 @@ def _fused_two_qubit_block_kernel(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # apply U_i on t1
         # psi00 and psi01
-        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
+        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi01_real, psi01_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi10 and psi11
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
+        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi10_real, psi10_imag, psi11_real, psi11_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
@@ -403,12 +585,12 @@ def _fused_two_qubit_block_kernel(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # apply U_i on t2
         # psi00 and psi10
-        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
+        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi10_real, psi10_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi01 and psi11
-        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
+        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi01_real, psi01_imag, psi11_real, psi11_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
@@ -592,22 +774,22 @@ def _fused_three_qubit_block_kernel(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # apply U_i on t1
         # psi000 and psi001
-        psi000_real, psi000_imag, psi001_real, psi001_imag = _apply_gate(
+        psi000_real, psi000_imag, psi001_real, psi001_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi001_real, psi001_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi010 and psi011
-        psi010_real, psi010_imag, psi011_real, psi011_imag = _apply_gate(
+        psi010_real, psi010_imag, psi011_real, psi011_imag = _apply_1q_gate(
             psi010_real, psi010_imag, psi011_real, psi011_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi100 and psi101
-        psi100_real, psi100_imag, psi101_real, psi101_imag = _apply_gate(
+        psi100_real, psi100_imag, psi101_real, psi101_imag = _apply_1q_gate(
             psi100_real, psi100_imag, psi101_real, psi101_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi110 and psi111
-        psi110_real, psi110_imag, psi111_real, psi111_imag = _apply_gate(
+        psi110_real, psi110_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi110_real, psi110_imag, psi111_real, psi111_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
@@ -622,22 +804,22 @@ def _fused_three_qubit_block_kernel(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # apply U_i on t2
         # psi000 and psi010
-        psi000_real, psi000_imag, psi010_real, psi010_imag = _apply_gate(
+        psi000_real, psi000_imag, psi010_real, psi010_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi010_real, psi010_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi001 and psi011
-        psi001_real, psi001_imag, psi011_real, psi011_imag = _apply_gate(
+        psi001_real, psi001_imag, psi011_real, psi011_imag = _apply_1q_gate(
             psi001_real, psi001_imag, psi011_real, psi011_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi100 and psi110
-        psi100_real, psi100_imag, psi110_real, psi110_imag = _apply_gate(
+        psi100_real, psi100_imag, psi110_real, psi110_imag = _apply_1q_gate(
             psi100_real, psi100_imag, psi110_real, psi110_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi101 and psi111
-        psi101_real, psi101_imag, psi111_real, psi111_imag = _apply_gate(
+        psi101_real, psi101_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi101_real, psi101_imag, psi111_real, psi111_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
@@ -652,22 +834,22 @@ def _fused_three_qubit_block_kernel(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # apply U_i on t2
         # psi000 and psi100
-        psi000_real, psi000_imag, psi100_real, psi100_imag = _apply_gate(
+        psi000_real, psi000_imag, psi100_real, psi100_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi100_real, psi100_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi001 and psi101
-        psi001_real, psi001_imag, psi101_real, psi101_imag = _apply_gate(
+        psi001_real, psi001_imag, psi101_real, psi101_imag = _apply_1q_gate(
             psi001_real, psi001_imag, psi101_real, psi101_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi010 and psi110
-        psi010_real, psi010_imag, psi110_real, psi110_imag = _apply_gate(
+        psi010_real, psi010_imag, psi110_real, psi110_imag = _apply_1q_gate(
             psi010_real, psi010_imag, psi110_real, psi110_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
         # psi011 and psi111
-        psi011_real, psi011_imag, psi111_real, psi111_imag = _apply_gate(
+        psi011_real, psi011_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi011_real, psi011_imag, psi111_real, psi111_imag,
             U_00_real, U_00_imag, U_01_real, U_01_imag, 
             U_10_real, U_10_imag, U_11_real, U_11_imag)
@@ -784,753 +966,6 @@ def functional_apply_fused_three_qubit_block_triton(
         IN_PLACE=in_place,
         SWAP_AXIS=flag_swap_axis,
         BLOCK_SIZE=block_size, # This is a tunable parameter
-        num_warps=warp_size,      # This is a tunable parameter
-    )
-    #with open('triton_PTX.ptx', 'w') as f:
-    #    print(triton_kernel.asm['ptx'], file=f)
-    return output_vec
-
-
-
-########################################################################################################################################################
-@triton.jit
-def _apply_two_consequence_gates_kernel(
-    # assuming the same target qubit
-    # --- Pointers to Tensors ---
-    state_vec_ptr,      # Pointer to the input state vector (complex64, viewed as float32)
-    U1_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U2_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    output_ptr,         # Pointer to the output state vector (complex64, viewed as float32), used when in_place=False
-    # --- Tensor Metadata ---
-    n_qubits,           # Total number of qubits
-    target_qubit,       # The qubit to apply the gate to
-    # batch_size,         # Batch size
-    num_transforms,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 1))
-    stride_U1_batch,     # Stride for the batch dimension of U1
-    stride_U2_batch,     # Stride for the batch dimension of U2
-    # --- Compile-time Constants ---
-    IS_BATCHED_U1: tl.constexpr, # Flag to indicate if U1 is batched
-    IS_BATCHED_U2: tl.constexpr, # Flag to indicate if U2 is batched
-    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
-    IN_PLACE: tl.constexpr,
-):
-    """
-    Triton kernel to apply a single-qubit gate U to a target_qubit.
-    This kernel fuses the reshape, einsum, and reshape operations into one.
-    """
-    # 1. --- Determine which transform this program instance will handle ---
-    pid = tl.program_id(axis=0)
-    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
-    mask = offset < num_transforms
-
-    # 2. --- Calculate indices for the state vector ---
-    # This is the core logic that replaces the `view` operation.
-    # We map the 1D `offset` to the pair of indices that the gate connects.
-    
-    # Decompose the transform index into batch and in-batch indices
-    # num_transforms = batch_size * (2**(n_qubits - 1))
-    transforms_per_batch = 1<<(n_qubits-1) # num_transforms // batch_size
-    batch_idx = offset >> (n_qubits-1) # // transforms_per_batch
-    in_batch_idx = offset & (transforms_per_batch-1) # % transforms_per_batch
-
-    # Create the index `idx0` where the target_qubit is 0
-    # This bit manipulation trick reconstructs the index without reshaping.
-    div_factor = 1 << target_qubit
-    c_part = in_batch_idx & (div_factor-1) # % div_factor  # Bits below target_qubit
-    a_part = in_batch_idx >> target_qubit # // div_factor # Bits above target_qubit
-    # Reconstruct the index `idx0` where the target_qubit's bit is 0
-    idx0_in_batch = (a_part << (target_qubit + 1)) | c_part
-    
-    # Calculate the final flat indices for the state vector
-    state_vec_dim = 1 << n_qubits
-    idx0 = batch_idx * state_vec_dim + idx0_in_batch
-    idx1 = idx0 | (1 << target_qubit) # The corresponding index where the target_qubit is 1
-
-    # 3. --- Load data from VRAM ---
-    # Since complex numbers are interleaved (real, imag), we multiply indices by 2.
-    psi0_ptr = state_vec_ptr + 2 * idx0
-    psi1_ptr = state_vec_ptr + 2 * idx1
-    
-    psi0_real = tl.load(psi0_ptr, mask=mask, other=0.0)
-    psi0_imag = tl.load(psi0_ptr + 1, mask=mask, other=0.0)
-    psi1_real = tl.load(psi1_ptr, mask=mask, other=0.0)
-    psi1_imag = tl.load(psi1_ptr + 1, mask=mask, other=0.0)
-
-    U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
-    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
-        U1_10_real, U1_10_imag, U1_11_real, U1_11_imag)
-
-    U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, U2_10_real, U2_10_imag, U2_11_real, U2_11_imag = _load_unitary_matrix(U2_ptr, batch_idx, stride_U2_batch, mask, IS_BATCHED_U2)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, 
-        U2_10_real, U2_10_imag, U2_11_real, U2_11_imag)
-
-    if IN_PLACE:
-        out_ptr = state_vec_ptr
-    else:
-        out_ptr = output_ptr
-    # 5. --- Store the results back to VRAM ---
-    out0_ptr = out_ptr + 2 * idx0
-    out1_ptr = out_ptr + 2 * idx1
-    
-    tl.store(out0_ptr, psi0_real, mask=mask)
-    tl.store(out0_ptr + 1, psi0_imag, mask=mask)
-    tl.store(out1_ptr, psi1_real, mask=mask)
-    tl.store(out1_ptr + 1, psi1_imag, mask=mask)
-
-def functional_apply_two_single_qubit_gate_sequence_triton(state_vec: torch.Tensor, U1: torch.Tensor, U2: torch.Tensor, n_qubits: int, target_qubit: int, in_place: bool = False) -> torch.Tensor:
-    """
-    Applies a single-qubit gate U1 and U2 to a state vector using a custom Triton kernel.
-
-    Args:
-        state_vec (torch.Tensor): The input state vector of shape (batch_size, 2**n_qubits) and dtype torch.complex64.
-        U_tensor (torch.Tensor): The unitary matrices of shape (n_gates, 1 or batch_size, 2, 2) and dtype torch.complex64.
-        n_qubits (int): The total number of qubits.
-        target_qubit (int): The qubit index to apply the gate to.
-
-    Returns:
-        torch.Tensor: The output state vector after applying the gate.
-    """
-    # assert state_vec.is_cuda and U1.is_cuda and U2.is_cuda, "Tensors must be on a CUDA device"
-    # assert state_vec.dtype == torch.complex64 and U.dtype == torch.complex64, "Tensors must be of dtype complex64"
-    
-    batch_size = state_vec.shape[0]
-    output_vec = state_vec if in_place else torch.empty_like(state_vec)
-    # output_vec = torch.empty_like(state_vec)
-
-    # The number of independent 2x2 transforms is batch_size * 2^(n_qubits-1)
-    num_transforms = batch_size * (2**(n_qubits - 1))
-
-    # PyTorch complex tensors are interleaved (real, imag). We create a float32 view for Triton.
-    # state_vec_fp32 = state_vec.view(torch.float32)
-    state_vec_materialized = state_vec.resolve_conj()
-    if state_vec.dtype==torch.complex64:
-        state_vec_fp = state_vec_materialized.view(torch.float32)
-        output_fp = output_vec.view(torch.float32)
-        U1_fp = U1.contiguous().view(torch.float32)
-        U2_fp = U2.contiguous().view(torch.float32)
-    elif state_vec.dtype==torch.complex128:
-        state_vec_fp = state_vec_materialized.view(torch.float64)
-        output_fp = output_vec.view(torch.float64)
-        U1_fp = U1.contiguous().view(torch.float64)
-        U2_fp = U2.contiguous().view(torch.float64)
-
-    is_batched_U1 = U1.ndim == 3
-    is_batched_U2 = U2.ndim == 3
-    stride_U1_batch = U1.stride(0) * 2 if is_batched_U1 else 0
-    stride_U2_batch = U2.stride(0) * 2 if is_batched_U2 else 0
-
-    # Configure and launch the Triton kernel
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
-    grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
-    _apply_two_consequence_gates_kernel[grid]( # assuming the same target qubit
-        state_vec_fp,
-        U1_fp,
-        U2_fp,
-        output_fp,
-        n_qubits,
-        target_qubit,
-        # batch_size,
-        num_transforms,
-        stride_U1_batch,
-        stride_U2_batch,
-        is_batched_U1,
-        is_batched_U2,
-        BLOCK_SIZE=block_size, # This is a tunable parameter
-        IN_PLACE=in_place,
-        num_warps=warp_size,      # This is a tunable parameter
-    )
-    return output_vec
-
-@triton.jit
-def _apply_three_single_qubit_consequence_gates_kernel(
-    # assuming the same target qubit
-    # --- Pointers to Tensors ---
-    state_vec_ptr,      # Pointer to the input state vector (complex64, viewed as float32)
-    U1_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U2_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U3_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    output_ptr,         # Pointer to the output state vector (complex64, viewed as float32), used when in_place=False
-    # --- Tensor Metadata ---
-    n_qubits,           # Total number of qubits
-    target_qubit,       # The qubit to apply the gate to
-    # batch_size,         # Batch size
-    num_transforms,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 1))
-    stride_U1_batch,     # Stride for the batch dimension of U1
-    stride_U2_batch,     # Stride for the batch dimension of U2
-    stride_U3_batch,     # Stride for the batch dimension of U3
-    # --- Compile-time Constants ---
-    IS_BATCHED_U1: tl.constexpr, # Flag to indicate if U1 is batched
-    IS_BATCHED_U2: tl.constexpr, # Flag to indicate if U2 is batched
-    IS_BATCHED_U3: tl.constexpr, # Flag to indicate if U3 is batched
-    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
-    IN_PLACE: tl.constexpr,
-):
-    """
-    Triton kernel to apply a single-qubit gate U to a target_qubit.
-    This kernel fuses the reshape, einsum, and reshape operations into one.
-    """
-    # 1. --- Determine which transform this program instance will handle ---
-    pid = tl.program_id(axis=0)
-    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
-    mask = offset < num_transforms
-
-    # 2. --- Calculate indices for the state vector ---
-    # This is the core logic that replaces the `view` operation.
-    # We map the 1D `offset` to the pair of indices that the gate connects.
-    
-    # Decompose the transform index into batch and in-batch indices
-    # num_transforms = batch_size * (2**(n_qubits - 1))
-    transforms_per_batch = 1<<(n_qubits-1) # num_transforms // batch_size
-    batch_idx = offset >> (n_qubits-1) # // transforms_per_batch
-    in_batch_idx = offset & (transforms_per_batch-1) # % transforms_per_batch
-
-    # Create the index `idx0` where the target_qubit is 0
-    # This bit manipulation trick reconstructs the index without reshaping.
-    div_factor = 1 << target_qubit
-    c_part = in_batch_idx & (div_factor-1) # % div_factor  # Bits below target_qubit
-    a_part = in_batch_idx >> target_qubit # // div_factor # Bits above target_qubit
-    # Reconstruct the index `idx0` where the target_qubit's bit is 0
-    idx0_in_batch = (a_part << (target_qubit + 1)) | c_part
-    
-    # Calculate the final flat indices for the state vector
-    state_vec_dim = 1 << n_qubits
-    idx0 = batch_idx * state_vec_dim + idx0_in_batch
-    idx1 = idx0 | (1 << target_qubit) # The corresponding index where the target_qubit is 1
-
-    # 3. --- Load data from VRAM ---
-    # Since complex numbers are interleaved (real, imag), we multiply indices by 2.
-    psi0_ptr = state_vec_ptr + 2 * idx0
-    psi1_ptr = state_vec_ptr + 2 * idx1
-    
-    psi0_real = tl.load(psi0_ptr, mask=mask, other=0.0)
-    psi0_imag = tl.load(psi0_ptr + 1, mask=mask, other=0.0)
-    psi1_real = tl.load(psi1_ptr, mask=mask, other=0.0)
-    psi1_imag = tl.load(psi1_ptr + 1, mask=mask, other=0.0)
-
-    U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
-    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
-        U1_10_real, U1_10_imag, U1_11_real, U1_11_imag)
-
-    U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, U2_10_real, U2_10_imag, U2_11_real, U2_11_imag = _load_unitary_matrix(U2_ptr, batch_idx, stride_U2_batch, mask, IS_BATCHED_U2)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, 
-        U2_10_real, U2_10_imag, U2_11_real, U2_11_imag)
-
-    U3_00_real, U3_00_imag, U3_01_real, U3_01_imag, U3_10_real, U3_10_imag, U3_11_real, U3_11_imag = _load_unitary_matrix(U3_ptr, batch_idx, stride_U3_batch, mask, IS_BATCHED_U3)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U3_00_real, U3_00_imag, U3_01_real, U3_01_imag, 
-        U3_10_real, U3_10_imag, U3_11_real, U3_11_imag)
-
-    if IN_PLACE:
-        out_ptr = state_vec_ptr
-    else:
-        out_ptr = output_ptr
-    # 5. --- Store the results back to VRAM ---
-    out0_ptr = out_ptr + 2 * idx0
-    out1_ptr = out_ptr + 2 * idx1
-    
-    tl.store(out0_ptr, psi0_real, mask=mask)
-    tl.store(out0_ptr + 1, psi0_imag, mask=mask)
-    tl.store(out1_ptr, psi1_real, mask=mask)
-    tl.store(out1_ptr + 1, psi1_imag, mask=mask)
-
-def functional_apply_three_single_qubit_gate_sequence_triton(state_vec: torch.Tensor, U1: torch.Tensor, U2: torch.Tensor, U3: torch.Tensor, 
-                                                           n_qubits: int, target_qubit: int, in_place: bool = False) -> torch.Tensor:
-    """
-    Applies a single-qubit gate U1 and U2 to a state vector using a custom Triton kernel.
-
-    Args:
-        state_vec (torch.Tensor): The input state vector of shape (batch_size, 2**n_qubits) and dtype torch.complex64.
-        U_tensor (torch.Tensor): The unitary matrices of shape (n_gates, 1 or batch_size, 2, 2) and dtype torch.complex64.
-        n_qubits (int): The total number of qubits.
-        target_qubit (int): The qubit index to apply the gate to.
-
-    Returns:
-        torch.Tensor: The output state vector after applying the gate.
-    """
-    # assert state_vec.is_cuda and U1.is_cuda and U2.is_cuda, "Tensors must be on a CUDA device"
-    # assert state_vec.dtype == torch.complex64 and U.dtype == torch.complex64, "Tensors must be of dtype complex64"
-    
-    batch_size = state_vec.shape[0]
-    output_vec = state_vec if in_place else torch.empty_like(state_vec)
-    # output_vec = torch.empty_like(state_vec)
-
-    # The number of independent 2x2 transforms is batch_size * 2^(n_qubits-1)
-    num_transforms = batch_size * (2**(n_qubits - 1))
-
-    # PyTorch complex tensors are interleaved (real, imag). We create a float32 view for Triton.
-    # state_vec_fp32 = state_vec.view(torch.float32)
-    state_vec_materialized = state_vec.resolve_conj()
-    if state_vec.dtype==torch.complex64:
-        state_vec_fp = state_vec_materialized.view(torch.float32)
-        output_fp = output_vec.view(torch.float32)
-        U1_fp = U1.contiguous().view(torch.float32)
-        U2_fp = U2.contiguous().view(torch.float32)
-        U3_fp = U3.contiguous().view(torch.float32)
-    elif state_vec.dtype==torch.complex128:
-        state_vec_fp = state_vec_materialized.view(torch.float64)
-        output_fp = output_vec.view(torch.float64)
-        U1_fp = U1.contiguous().view(torch.float64)
-        U2_fp = U2.contiguous().view(torch.float64)
-        U3_fp = U3.contiguous().view(torch.float64)
-
-
-    is_batched_U1 = U1.ndim == 3
-    is_batched_U2 = U2.ndim == 3
-    is_batched_U3 = U3.ndim == 3
-    stride_U1_batch = U1.stride(0) * 2 if is_batched_U1 else 0
-    stride_U2_batch = U2.stride(0) * 2 if is_batched_U2 else 0
-    stride_U3_batch = U3.stride(0) * 2 if is_batched_U3 else 0
-
-    # Configure and launch the Triton kernel
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
-    grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
-    _apply_three_single_qubit_consequence_gates_kernel[grid]( # assuming the same target qubit
-        state_vec_fp,
-        U1_fp,
-        U2_fp,
-        U3_fp,
-        output_fp,
-        n_qubits,
-        target_qubit,
-        # batch_size,
-        num_transforms,
-        stride_U1_batch,
-        stride_U2_batch,
-        stride_U3_batch,
-        is_batched_U1,
-        is_batched_U2,
-        is_batched_U3,
-        BLOCK_SIZE=block_size, # This is a tunable parameter
-        IN_PLACE=in_place,
-        num_warps=warp_size,      # This is a tunable parameter
-    )
-    return output_vec
-
-@triton.jit
-def _apply_four_single_qubit_consequence_gates_kernel(
-    # assuming the same target qubit
-    # --- Pointers to Tensors ---
-    state_vec_ptr,      # Pointer to the input state vector (complex64, viewed as float32)
-    U1_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U2_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U3_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    U4_ptr,         # Pointer to the list of 2x2 unitary matrices (complex64, viewed as float32)
-    output_ptr,         # Pointer to the output state vector (complex64, viewed as float32), used when in_place=False
-    # --- Tensor Metadata ---
-    n_qubits,           # Total number of qubits
-    target_qubit,       # The qubit to apply the gate to
-    # batch_size,         # Batch size
-    num_transforms,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 1))
-    stride_U1_batch,     # Stride for the batch dimension of U1
-    stride_U2_batch,     # Stride for the batch dimension of U2
-    stride_U3_batch,     # Stride for the batch dimension of U3
-    stride_U4_batch,     # Stride for the batch dimension of U4
-    # --- Compile-time Constants ---
-    IS_BATCHED_U1: tl.constexpr, # Flag to indicate if U1 is batched
-    IS_BATCHED_U2: tl.constexpr, # Flag to indicate if U2 is batched
-    IS_BATCHED_U3: tl.constexpr, # Flag to indicate if U3 is batched
-    IS_BATCHED_U4: tl.constexpr, # Flag to indicate if U4 is batched
-    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
-    IN_PLACE: tl.constexpr,
-    # COMPUTE_TYPE: tl.constexpr
-):
-    """
-    Triton kernel to apply a single-qubit gate U to a target_qubit.
-    This kernel fuses the reshape, einsum, and reshape operations into one.
-    """
-    # 1. --- Determine which transform this program instance will handle ---
-    pid = tl.program_id(axis=0)
-    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
-    mask = offset < num_transforms
-
-    # 2. --- Calculate indices for the state vector ---
-    # This is the core logic that replaces the `view` operation.
-    # We map the 1D `offset` to the pair of indices that the gate connects.
-    
-    # Decompose the transform index into batch and in-batch indices
-    # num_transforms = batch_size * (2**(n_qubits - 1))
-    transforms_per_batch = 1<<(n_qubits-1)
-    batch_idx = offset >> (n_qubits-1)
-    in_batch_idx = offset & (transforms_per_batch-1)
-    # transforms_per_batch = num_transforms // batch_size
-    # batch_idx = offset // transforms_per_batch
-    # in_batch_idx = offset % transforms_per_batch
-
-    # Create the index `idx0` where the target_qubit is 0
-    # This bit manipulation trick reconstructs the index without reshaping.
-    div_factor = 1 << target_qubit
-    c_part = in_batch_idx & (div_factor-1)  # Bits below target_qubit
-    a_part = in_batch_idx >> target_qubit # Bits above target_qubit
-    # Reconstruct the index `idx0` where the target_qubit's bit is 0
-    idx0_in_batch = (a_part << (target_qubit + 1)) | c_part
-    
-    # Calculate the final flat indices for the state vector
-    state_vec_dim = 1 << n_qubits
-    idx0 = batch_idx * state_vec_dim + idx0_in_batch
-    idx1 = idx0 | (1 << target_qubit) # The corresponding index where the target_qubit is 1
-
-    # 3. --- Load data from VRAM ---
-    # Since complex numbers are interleaved (real, imag), we multiply indices by 2.
-    psi0_ptr = state_vec_ptr + 2 * idx0
-    psi1_ptr = state_vec_ptr + 2 * idx1
-    
-    psi0_real = tl.load(psi0_ptr, mask=mask, other=0.0)
-    psi0_imag = tl.load(psi0_ptr + 1, mask=mask, other=0.0)
-    psi1_real = tl.load(psi1_ptr, mask=mask, other=0.0)
-    psi1_imag = tl.load(psi1_ptr + 1, mask=mask, other=0.0)
-
-    U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
-    psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
-        U1_10_real, U1_10_imag, U1_11_real, U1_11_imag)
-
-    U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, U2_10_real, U2_10_imag, U2_11_real, U2_11_imag = _load_unitary_matrix(U2_ptr, batch_idx, stride_U2_batch, mask, IS_BATCHED_U2)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, 
-        U2_10_real, U2_10_imag, U2_11_real, U2_11_imag)
-
-    U3_00_real, U3_00_imag, U3_01_real, U3_01_imag, U3_10_real, U3_10_imag, U3_11_real, U3_11_imag = _load_unitary_matrix(U3_ptr, batch_idx, stride_U3_batch, mask, IS_BATCHED_U3)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U3_00_real, U3_00_imag, U3_01_real, U3_01_imag, 
-        U3_10_real, U3_10_imag, U3_11_real, U3_11_imag)
-
-    U4_00_real, U4_00_imag, U4_01_real, U4_01_imag, U4_10_real, U4_10_imag, U4_11_real, U4_11_imag = _load_unitary_matrix(U4_ptr, batch_idx, stride_U4_batch, mask, IS_BATCHED_U4)
-    psi0_real,  psi0_imag,  psi1_real, psi1_imag = _apply_gate(
-        psi0_real, psi0_imag, psi1_real, psi1_imag,
-        U4_00_real, U4_00_imag, U4_01_real, U4_01_imag, 
-        U4_10_real, U4_10_imag, U4_11_real, U4_11_imag)
-
-    if IN_PLACE:
-        out_ptr = state_vec_ptr
-    else:
-        out_ptr = output_ptr
-    # 5. --- Store the results back to VRAM ---
-    out0_ptr = out_ptr + 2 * idx0
-    out1_ptr = out_ptr + 2 * idx1
-    
-    tl.store(out0_ptr, psi0_real, mask=mask)
-    tl.store(out0_ptr + 1, psi0_imag, mask=mask)
-    tl.store(out1_ptr, psi1_real, mask=mask)
-    tl.store(out1_ptr + 1, psi1_imag, mask=mask)
-
-def functional_apply_four_single_qubit_gate_sequence_triton(state_vec: torch.Tensor, U1: torch.Tensor, U2: torch.Tensor, U3: torch.Tensor, U4: torch.Tensor, 
-                                                           n_qubits: int, target_qubit: int, in_place: bool = False) -> torch.Tensor:
-    """
-    Applies a single-qubit gate U1 and U2 to a state vector using a custom Triton kernel.
-
-    Args:
-        state_vec (torch.Tensor): The input state vector of shape (batch_size, 2**n_qubits) and dtype torch.complex64.
-        U_tensor (torch.Tensor): The unitary matrices of shape (n_gates, 1 or batch_size, 2, 2) and dtype torch.complex64.
-        n_qubits (int): The total number of qubits.
-        target_qubit (int): The qubit index to apply the gate to.
-
-    Returns:
-        torch.Tensor: The output state vector after applying the gate.
-    """
-    # assert state_vec.is_cuda and U1.is_cuda and U2.is_cuda, "Tensors must be on a CUDA device"
-    # assert state_vec.dtype == torch.complex64 and U.dtype == torch.complex64, "Tensors must be of dtype complex64"
-    
-    batch_size = state_vec.shape[0]
-    output_vec = state_vec if in_place else torch.empty_like(state_vec)
-    # output_vec = torch.empty_like(state_vec)
-
-    # The number of independent 2x2 transforms is batch_size * 2^(n_qubits-1)
-    num_transforms = batch_size * (2**(n_qubits - 1))
-
-    # PyTorch complex tensors are interleaved (real, imag). We create a float32 view for Triton.
-    # state_vec_fp32 = state_vec.view(torch.float32)
-    state_vec_materialized = state_vec.resolve_conj()
-    if state_vec.dtype==torch.complex64:
-        state_vec_fp = state_vec_materialized.view(torch.float32)
-        output_fp = output_vec.view(torch.float32)
-        U1_fp = U1.contiguous().view(torch.float32)
-        U2_fp = U2.contiguous().view(torch.float32)
-        U3_fp = U3.contiguous().view(torch.float32)
-        U4_fp = U4.contiguous().view(torch.float32)
-    elif state_vec.dtype==torch.complex128:
-        state_vec_fp = state_vec_materialized.view(torch.float64)
-        output_fp = output_vec.view(torch.float64)
-        U1_fp = U1.contiguous().view(torch.float64)
-        U2_fp = U2.contiguous().view(torch.float64)
-        U3_fp = U3.contiguous().view(torch.float64)
-        U4_fp = U4.contiguous().view(torch.float64)
-    
-
-    is_batched_U1 = U1.ndim == 3
-    is_batched_U2 = U2.ndim == 3
-    is_batched_U3 = U3.ndim == 3
-    is_batched_U4 = U4.ndim == 3
-    stride_U1_batch = U1.stride(0) * 2 if is_batched_U1 else 0
-    stride_U2_batch = U2.stride(0) * 2 if is_batched_U2 else 0
-    stride_U3_batch = U3.stride(0) * 2 if is_batched_U3 else 0
-    stride_U4_batch = U4.stride(0) * 2 if is_batched_U4 else 0
-
-    # Configure and launch the Triton kernel
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
-    grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
-    triton_kernel = _apply_four_single_qubit_consequence_gates_kernel[grid]( # assuming the same target qubit
-        state_vec_fp,
-        U1_fp,
-        U2_fp,
-        U3_fp,
-        U4_fp,
-        output_fp,
-        n_qubits,
-        target_qubit,
-        # batch_size,
-        num_transforms,
-        stride_U1_batch,
-        stride_U2_batch,
-        stride_U3_batch,
-        stride_U4_batch,
-        is_batched_U1,
-        is_batched_U2,
-        is_batched_U3,
-        is_batched_U4,
-        BLOCK_SIZE=block_size, # This is a tunable parameter
-        IN_PLACE=in_place,
-        num_warps=warp_size,      # This is a tunable parameter
-    )
-    #with open('triton_PTX.ptx', 'w') as f:
-    #    print(triton_kernel.asm['ptx'], file=f)
-    return output_vec
-
-@triton.jit
-def _fused_2qubit_block_kernel_old(
-    # --- Pointers to Tensors ---
-    state_vec_ptr,      # Pointer to the input state vector (complex64, viewed as float32)
-    U1_t1_ptr,         # Pointer to the list of 2x2 unitary matrices on target i (complex64, viewed as float32)
-    U2_t1_ptr,         # Pointer to the list of 2x2 unitary matrices on target i (complex64, viewed as float32)
-    U1_t2_ptr,         # Pointer to the list of 2x2 unitary matrices on target j (complex64, viewed as float32)
-    U2_t2_ptr,         # Pointer to the list of 2x2 unitary matrices on target j (complex64, viewed as float32)
-    output_ptr,         # Pointer to the output state vector (complex64, viewed as float32), used when in_place=False
-    # --- Tensor Metadata ---
-    # batch_size,         # Batch size
-    num_transforms,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 1))
-    smaller_target_qubit_t1,       # The qubit to apply the gate to
-    larger_target_qubit_t2,       # The qubit to apply the gate to
-    stride_U1_t1_batch,     # Stride for the batch dimension of U1
-    stride_U2_t1_batch,     # Stride for the batch dimension of U2
-    stride_U1_t2_batch,     # Stride for the batch dimension of U1
-    stride_U2_t2_batch,     # Stride for the batch dimension of U2
-    # --- Compile-time Constants ---
-    n_qubits: tl.constexpr,           # Total number of qubits
-    IS_BATCHED_U1_t1: tl.constexpr, # Flag to indicate if U1 is batched
-    IS_BATCHED_U2_t1: tl.constexpr, # Flag to indicate if U2 is batched
-    IS_BATCHED_U1_t2: tl.constexpr, # Flag to indicate if U1 is batched
-    IS_BATCHED_U2_t2: tl.constexpr, # Flag to indicate if U2 is batched 
-    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
-    IN_PLACE: tl.constexpr,
-):
-    pid = tl.program_id(axis=0)
-    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
-    mask = offset < num_transforms
-
-    # num_transforms = batch_size * (2**(n_qubits - 2))
-    transforms_per_batch = 1<<(n_qubits-2) # num_transforms // batch_size
-    batch_idx = offset >> (n_qubits-2) # // transforms_per_batch
-    in_batch_idx = offset & (transforms_per_batch-1) # % transforms_per_batch
-
-    # 1 t2 0 0 t1 1
-    # t1=1, t2=4 (0-index)
-    #target_qubit1, target_qubit2 = 1, 4
-    #in_batch_idx = 15 # 1111
-    #smaller_qubit_index = target_qubit1 if target_qubit1 < target_qubit2 else target_qubit2 # tl.min(control_qubit, target_qubit)
-    #larger_qubit_index = target_qubit1 if target_qubit1 > target_qubit2 else target_qubit2 # tl.max(control_qubit, target_qubit)
-    low_part = in_batch_idx & ((1 << smaller_target_qubit_t1) - 1)
-    high_part = in_batch_idx >> (larger_target_qubit_t2 - 1)
-    mid_part = (in_batch_idx & ((1 << (larger_target_qubit_t2 - 1)) - 1)) >> smaller_target_qubit_t1
-    idx00_in_batch = low_part | (mid_part << (smaller_target_qubit_t1+1)) | (high_part << (larger_target_qubit_t2+1))
-    #print(f"low part: {low_part:b}, mid part: {mid_part:b}, high_part: {high_part:b}")
-    #print(f"index00: {idx00_in_batch:b}")
-
-    # 1 t2 0 0 t1 1
-    # t1=1, t2=4 (0-index)
-    #target_qubit1, target_qubit2 = 1, 4
-    #in_batch_idx = 15 # 1111
-    #low_part = in_batch_idx & ((1 << target_qubit1) - 1)
-    #high_part = in_batch_idx >> (target_qubit2 - 1)
-    #mid_part = (in_batch_idx & ((1 << (target_qubit2 - 1)) - 1)) >> target_qubit1
-    #idx00_in_batch = low_part | (mid_part << (target_qubit1+1)) | (high_part << (target_qubit2+1))
-    #print(f"low part: {low_part:b}, mid part: {mid_part:b}, high_part: {high_part:b}")
-    #print(f"index00: {idx00_in_batch:b}")
-    # Calculate the final flat indices for the state vector
-    state_vec_dim = 1 << n_qubits
-    idx00 = batch_idx * state_vec_dim + idx00_in_batch
-    idx01 = idx00 | (1 << smaller_target_qubit_t1)
-    idx10 = idx00 | (1 << larger_target_qubit_t2)
-    idx11 = idx01 | (1 << larger_target_qubit_t2)
-
-    psi00_ptr = state_vec_ptr + 2 * idx00
-    psi01_ptr = state_vec_ptr + 2 * idx01
-    psi10_ptr = state_vec_ptr + 2 * idx10
-    psi11_ptr = state_vec_ptr + 2 * idx11
-
-    # 2. 4つの複素数をVRAMから一度にロード
-    psi00_real, psi00_imag = tl.load(psi00_ptr, mask=mask, other=0.0), tl.load(psi00_ptr+1, mask=mask, other=0.0)
-    psi01_real, psi01_imag = tl.load(psi01_ptr, mask=mask, other=0.0), tl.load(psi01_ptr+1, mask=mask, other=0.0)
-    psi10_real, psi10_imag = tl.load(psi10_ptr, mask=mask, other=0.0), tl.load(psi10_ptr+1, mask=mask, other=0.0)
-    psi11_real, psi11_imag = tl.load(psi11_ptr, mask=mask, other=0.0), tl.load(psi11_ptr+1, mask=mask, other=0.0)
-
-    # Load the 2x2 matrix U1_t1
-    U1_t1_00_real, U1_t1_00_imag, U1_t1_01_real, U1_t1_01_imag, U1_t1_10_real, U1_t1_10_imag, U1_t1_11_real, U1_t1_11_imag = _load_unitary_matrix(U1_t1_ptr, batch_idx, stride_U1_t1_batch, mask, IS_BATCHED_U1_t1)
-    # psi0_new = U00 * psi0 + U01 * psi1
-    # psi1_new = U10 * psi0 + U11 * psi1
-    # psi00 and psi01
-    psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
-        psi00_real, psi00_imag, psi01_real, psi01_imag, 
-        U1_t1_00_real, U1_t1_00_imag, U1_t1_01_real, U1_t1_01_imag, 
-        U1_t1_10_real, U1_t1_10_imag, U1_t1_11_real, U1_t1_11_imag)
-    # psi10 and psi11
-    psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
-        psi10_real, psi10_imag, psi11_real, psi11_imag,
-        U1_t1_00_real, U1_t1_00_imag, U1_t1_01_real, U1_t1_01_imag, 
-        U1_t1_10_real, U1_t1_10_imag, U1_t1_11_real, U1_t1_11_imag)
-
-    # Load the 2x2 matrix U2_t1
-    U2_t1_00_real, U2_t1_00_imag, U2_t1_01_real, U2_t1_01_imag, U2_t1_10_real, U2_t1_10_imag, U2_t1_11_real, U2_t1_11_imag = _load_unitary_matrix(U2_t1_ptr, batch_idx, stride_U2_t1_batch, mask, IS_BATCHED_U2_t1)
-    
-    # psi0_new = U00 * psi0 + U01 * psi1
-    # psi1_new = U10 * psi0 + U11 * psi1
-    psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
-        psi00_real, psi00_imag, psi01_real, psi01_imag,
-        U2_t1_00_real, U2_t1_00_imag, U2_t1_01_real, U2_t1_01_imag, 
-        U2_t1_10_real, U2_t1_10_imag, U2_t1_11_real, U2_t1_11_imag
-    )
-    psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
-        psi10_real, psi10_imag, psi11_real, psi11_imag,
-        U2_t1_00_real, U2_t1_00_imag, U2_t1_01_real, U2_t1_01_imag, 
-        U2_t1_10_real, U2_t1_10_imag, U2_t1_11_real, U2_t1_11_imag
-    )
-
-    # Load the 2x2 matrix U1_t2
-    U1_t2_00_real, U1_t2_00_imag, U1_t2_01_real, U1_t2_01_imag, U1_t2_10_real, U1_t2_10_imag, U1_t2_11_real, U1_t2_11_imag = _load_unitary_matrix(U1_t2_ptr, batch_idx, stride_U1_t2_batch, mask, IS_BATCHED_U1_t2)
-    # psi0_new = U00 * psi0 + U01 * psi1
-    # psi1_new = U10 * psi0 + U11 * psi1
-    # psi00 and psi01
-    psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
-        psi00_real, psi00_imag, psi10_real, psi10_imag, 
-        U1_t2_00_real, U1_t2_00_imag, U1_t2_01_real, U1_t2_01_imag, 
-        U1_t2_10_real, U1_t2_10_imag, U1_t2_11_real, U1_t2_11_imag)
-    # psi10 and psi11
-    psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
-        psi01_real, psi01_imag, psi11_real, psi11_imag,
-        U1_t2_00_real, U1_t2_00_imag, U1_t2_01_real, U1_t2_01_imag, 
-        U1_t2_10_real, U1_t2_10_imag, U1_t2_11_real, U1_t2_11_imag)
-    
-    # Load the 2x2 matrix U2_t2
-    # psi0_new = U00 * psi0 + U01 * psi1
-    # psi1_new = U10 * psi0 + U11 * psi1
-    U2_t2_00_real, U2_t2_00_imag, U2_t2_01_real, U2_t2_01_imag, U2_t2_10_real, U2_t2_10_imag, U2_t2_11_real, U2_t2_11_imag = _load_unitary_matrix(U2_t2_ptr, batch_idx, stride_U2_t2_batch, mask, IS_BATCHED_U2_t2)
-    psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
-        psi00_real, psi00_imag, psi10_real, psi10_imag, 
-        U2_t2_00_real, U2_t2_00_imag, U2_t2_01_real, U2_t2_01_imag, 
-        U2_t2_10_real, U2_t2_10_imag, U2_t2_11_real, U2_t2_11_imag)
-    # psi10 and psi11
-    psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
-        psi01_real, psi01_imag, psi11_real, psi11_imag,
-        U2_t2_00_real, U2_t2_00_imag, U2_t2_01_real, U2_t2_01_imag, 
-        U2_t2_10_real, U2_t2_10_imag, U2_t2_11_real, U2_t2_11_imag)
-
-
-    if IN_PLACE:
-        out_ptr = state_vec_ptr
-    else:
-        out_ptr = output_ptr
-    # 5. --- Store the results back to VRAM ---
-    out00_ptr = out_ptr + 2 * idx00
-    out01_ptr = out_ptr + 2 * idx01
-    out10_ptr = out_ptr + 2 * idx10
-    out11_ptr = out_ptr + 2 * idx11
-    
-    tl.store(out00_ptr, psi00_real, mask=mask)
-    tl.store(out00_ptr + 1, psi00_imag, mask=mask)
-    tl.store(out01_ptr, psi01_real, mask=mask)
-    tl.store(out01_ptr + 1, psi01_imag, mask=mask)
-    tl.store(out10_ptr, psi10_real, mask=mask)
-    tl.store(out10_ptr + 1, psi10_imag, mask=mask)
-    tl.store(out11_ptr, psi11_real, mask=mask)
-    tl.store(out11_ptr + 1, psi11_imag, mask=mask)
-
-
-def functional_apply_fused_2qubit_block_triton_old(state_vec: torch.Tensor, U1_t1: torch.Tensor, U2_t1: torch.Tensor, U1_t2: torch.Tensor, U2_t2: torch.Tensor, 
-                                          n_qubits: int, smaller_target_qubit_t1: int, larger_target_qubit_t2: int, in_place: bool = False) -> torch.Tensor:
-    """
-    Applies a single-qubit gate U1_t1 and then U2_t1 on target_qubit1 to a state vector using a custom Triton kernel. 
-    Also, Applies a single-qubit gate U1_t2 and then U2_t2 on target_qubit2 to a state vector using a custom Triton kernel. 
-    """
-    # assert state_vec.is_cuda and U1.is_cuda and U2.is_cuda, "Tensors must be on a CUDA device"
-    # assert state_vec.dtype == torch.complex64 and U.dtype == torch.complex64, "Tensors must be of dtype complex64"
-    batch_size = state_vec.shape[0]
-    output_vec = state_vec if in_place else torch.empty_like(state_vec)
-    # output_vec = torch.empty_like(state_vec)
-
-    # The number of independent 2x2 transforms is batch_size * 2^(n_qubits-1)
-    num_transforms = batch_size * (2**(n_qubits - 2))
-
-    # PyTorch complex tensors are interleaved (real, imag). We create a float32 view for Triton.
-    state_vec_materialized = state_vec.resolve_conj()
-    if state_vec.dtype==torch.complex64:
-        state_vec_fp = state_vec_materialized.view(torch.float32)
-        output_fp = output_vec.view(torch.float32)
-        U1_t1_fp = U1_t1.contiguous().view(torch.float32)
-        U2_t1_fp = U2_t1.contiguous().view(torch.float32)
-        U1_t2_fp = U1_t2.contiguous().view(torch.float32)
-        U2_t2_fp = U2_t2.contiguous().view(torch.float32)
-    elif state_vec.dtype==torch.complex128:
-        state_vec_fp = state_vec_materialized.view(torch.float64)
-        output_fp = output_vec.view(torch.float64)
-        U1_t1_fp = U1_t1.contiguous().view(torch.float64)
-        U2_t1_fp = U2_t1.contiguous().view(torch.float64)
-        U1_t2_fp = U1_t2.contiguous().view(torch.float64)
-        U2_t2_fp = U2_t2.contiguous().view(torch.float64)
-
-    is_batched_U1_t1 = U1_t1.ndim == 3
-    is_batched_U2_t1 = U2_t1.ndim == 3
-    is_batched_U1_t2 = U1_t2.ndim == 3
-    is_batched_U2_t2 = U2_t2.ndim == 3
-    stride_U1_t1_batch = U1_t1.stride(0) * 2 if is_batched_U1_t1 else 0
-    stride_U2_t1_batch = U2_t1.stride(0) * 2 if is_batched_U2_t1 else 0
-    stride_U1_t2_batch = U1_t2.stride(0) * 2 if is_batched_U1_t2 else 0
-    stride_U2_t2_batch = U2_t2.stride(0) * 2 if is_batched_U2_t2 else 0
-
-    # Configure and launch the Triton kernel
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
-    grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
-    triton_kernel = _fused_2qubit_block_kernel_old[grid]( # assuming the same target qubit
-        state_vec_fp,
-        U1_t1_fp,
-        U2_t1_fp,
-        U1_t2_fp,
-        U2_t2_fp,
-        output_fp,
-        # batch_size,
-        num_transforms,
-        smaller_target_qubit_t1,
-        larger_target_qubit_t2,
-        stride_U1_t1_batch,
-        stride_U2_t1_batch,
-        stride_U1_t2_batch,
-        stride_U2_t2_batch,
-        n_qubits,
-        is_batched_U1_t1,
-        is_batched_U2_t1,
-        is_batched_U1_t2,
-        is_batched_U2_t2,
-        BLOCK_SIZE=block_size, # This is a tunable parameter
-        IN_PLACE=in_place,
         num_warps=warp_size,      # This is a tunable parameter
     )
     #with open('triton_PTX.ptx', 'w') as f:

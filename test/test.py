@@ -287,6 +287,51 @@ class TestQuantumSimulatorBackends(unittest.TestCase):
              lambda s: self.triton_sim.apply_fused_cnot_gate(s, control_list, target_list)
         )
 
+    def test_fused_two_single_qubit_pauli_rotation_gates(self):
+        gate_sets = ['rx', 'ry', 'rz']
+        for target_qubit in range(self.n_qubits):
+            for gate1 in gate_sets:
+                for gate2 in gate_sets:
+                    gate_names = [gate1, gate2]
+                    thetas = [torch.randn(self.batch_size, device=self.device, dtype=self.expected_dtype) for _ in range(len(gate_names))]
+                    
+                    self._assert_forward_backward_consistency(
+                        lambda s, *t: self.pytorch_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                        lambda s, *t: self.triton_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                        params=thetas
+                    )
+
+    def test_fused_three_single_qubit_pauli_rotation_gates(self):
+        gate_sets = ['rx', 'ry', 'rz']
+        for target_qubit in range(self.n_qubits):
+            for gate1 in gate_sets:
+                for gate2 in gate_sets:
+                    for gate3 in gate_sets:
+                        gate_names = [gate1, gate2, gate3]
+                        thetas = [torch.randn(self.batch_size, device=self.device, dtype=self.expected_dtype) for _ in range(len(gate_names))]
+                        
+                        self._assert_forward_backward_consistency(
+                            lambda s, *t: self.pytorch_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                            lambda s, *t: self.triton_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                            params=thetas
+                        )
+
+    def test_fused_four_single_qubit_pauli_rotation_gates(self):
+        gate_sets = ['rx', 'ry', 'rz']
+        for target_qubit in range(self.n_qubits):
+            for gate1 in gate_sets:
+                for gate2 in gate_sets:
+                    for gate3 in gate_sets:
+                        for gate4 in gate_sets:
+                            gate_names = [gate1, gate2, gate3, gate4]
+                            thetas = [torch.randn(self.batch_size, device=self.device, dtype=self.expected_dtype) for _ in range(len(gate_names))]
+                            
+                            self._assert_forward_backward_consistency(
+                                lambda s, *t: self.pytorch_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                                lambda s, *t: self.triton_sim.apply_single_qubit_pauli_rotation_gate_sequence(s, target_qubit, gate_names, list(t)),
+                                params=thetas
+                            )
+
     def test_fused_two_single_qubit_gates(self):
         gate_sets = ['rx', 'ry', 'rz']
         for target_qubit in range(self.n_qubits):
