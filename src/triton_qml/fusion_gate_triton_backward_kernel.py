@@ -76,7 +76,7 @@ def _backward_diag_step(
     )
     return grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag, grad_theta_real
 
-
+'''
 @triton.jit
 def _n_1q_pauli_rotation_sequence_backward_kernel(
     # --- Pointers to Tensors ---
@@ -285,7 +285,7 @@ def get_n_1q_pauli_rotation_gate_sequence_backward(
     # with open(f'triton_PTX_{n_gates}gates_v2.ptx', 'w') as f:
     #     print(triton_kernel.asm['ptx'], file=f)
     return output_grad_state_vec, output_grad_params_theta
-
+'''
 
 @triton.jit
 def _n_single_qubit_gate_sequence_backward_kernel_v2(

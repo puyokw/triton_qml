@@ -161,7 +161,7 @@ def apply_fused_cnot_triton(state_vec: torch.Tensor, control_masks: torch.Tensor
     )
     return output_vec
 
-
+'''
 @triton.jit
 def _apply_n_1q_pauli_rotation_device(
     # --- Input state ---
@@ -206,7 +206,7 @@ def _apply_n_1q_pauli_rotation_device(
                 U_00_real, U_00_imag, U_01_real, U_01_imag,
                 U_10_real, U_10_imag, U_11_real, U_11_imag
             )
-        elif current_axis==2: # rz
+        else: # if current_axis==2: # rz
             # U_i をロード
             U_00_real, U_00_imag, U_11_real, U_11_imag = _create_Rz_diag_vec(theta)
             ## 対角ゲートを適用する
@@ -338,7 +338,7 @@ def functional_apply_n_1q_pauli_rotation_gate_sequence_triton(
         num_warps=warp_size,
     )
     return output_vec
-
+'''
 
 @triton.jit
 def _apply_n_gates_device(
@@ -445,7 +445,7 @@ def _apply_n_consecutive_gates_kernel(
     tl.store(out1_ptr, psi1_real, mask=mask)
     tl.store(out1_ptr + 1, psi1_imag, mask=mask)
 
-def functional_apply_n_single_qubit_gate_sequence_triton(
+def functional_apply_n_single_qubit_gate_sequence_with_matrix_triton(
         state_vec: torch.Tensor, 
         U_list: list[torch.Tensor], 
         n_qubits: int, 
