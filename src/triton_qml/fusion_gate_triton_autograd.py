@@ -19,6 +19,8 @@ from triton_qml.fusion_gate_1q_triton_kernel import functional_apply_n_1q_pauli_
 from triton_qml.fusion_gate_1q_triton_backward_kernel import get_n_1q_pauli_rotation_gate_sequence_backward, get_n_single_qubit_gate_sequence_backward_triton
 from triton_qml.fusion_gate_2q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_2q_triton, functional_apply_fused_two_qubit_block_triton
 from triton_qml.fusion_gate_2q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward, get_fused_two_qubit_block_backward_triton
+from triton_qml.fusion_gate_3q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton
+from triton_qml.fusion_gate_3q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward
 
 class FusedCZLayerAutograd(Function):
     @staticmethod
@@ -68,7 +70,7 @@ class FusedCNOTLayerAutograd(Function):
         return grad_state_vec, None, None, None
 
 
-class NConsecutive1QPauliRotatinGatesAutograd(Function):
+class NConsecutive1QPauliRotationGatesAutograd(Function):
     """
     同一の1つのtarget_qubitに作用する「N個」の連続したsingle Pauli rotation gates
     角度と軸のみ保持
@@ -141,9 +143,9 @@ class NConsecutiveSingleQubitGatesAutograd(Function):
         return final_grad_state_vec, None, None, None, None, *grad_params
 
 
-class NConsecutive1Q2QPauliRotatinGatesAutograd(Function):
+class NConsecutive1Q2QPauliRotationGatesAutograd(Function):
     """
-    同一の1つまたは2つのtarget_qubitに作用する「N個」の連続した Pauli rotation gates
+    「N個」の連続した Pauli rotation gates
     Rx, Ry, Rz, Rxx, Ryy, Rzz
     """
     @staticmethod
@@ -151,47 +153,20 @@ class NConsecutive1Q2QPauliRotatinGatesAutograd(Function):
                 gate_id_list: list[int], target_qubit_list: list[int | list[int]], sorted_unique_targets_list: list[int], 
                 n_qubits: int, memory_save_mode: bool, *gate_params: Tensor):
         ctx.n_qubits = n_qubits
-        ctx.target_qubit = target_qubit_list
-        smaller_target_qubit = sorted_unique_targets_list[0]
-        larger_target_qubit = sorted_unique_targets_list[1]
+        # ctx.target_qubit = target_qubit_list
         ctx.sorted_unique_targets_list = sorted_unique_targets_list
         ctx.gate_id_list = gate_id_list
-
-        '''
-        flat_targets =[]
-        for t in target_qubit_list:
-            if isinstance(t, (list, tuple)):
-                flat_targets.extend(t)
-            else:
-                flat_targets.append(t)
-        unique_targets_list = sorted(list(set(flat_targets)))
-        assert len(unique_targets_list) == 2, "Fused block must act on exactly 2 qubits."
-        smaller_target_qubit = unique_targets_list[0]
-        larger_target_qubit = unique_targets_list[1]
-        ctx.unique_targets = unique_targets_list
-
-        GATE_NAME_TO_ID = {
-            'rx': 0, 'ry': 1, 'rz': 2, 
-            'rxx': 6, 'ryy': 7, 'rzz': 8, 
-        }
-        gate_id_list =[]
-        for gate_name, targets in zip(gate_names_list, target_qubit_list):
-            gate_id = GATE_NAME_TO_ID[gate_name]
-            # intが渡されてもリストとして扱えるように
-            if isinstance(targets, int):
-                targets = [targets]
-            
-            if len(targets) == 1:
-                if targets[0] == larger_target_qubit:
-                    gate_id_list.append(gate_id+3)
-                else:
-                    gate_id_list.append(gate_id)
-            elif len(targets) == 2:
-                gate_id_list.append(gate_id)
-
-        '''
+        
         theta_list = [t for t in gate_params]
-        output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_2q_triton(state_vec, theta_list, gate_id_list, n_qubits, smaller_target_qubit, larger_target_qubit, in_place=False)
+        n_target_wires = len(sorted_unique_targets_list)
+        if n_target_wires==2:
+            smaller_target_qubit, larger_target_qubit = sorted_unique_targets_list
+            output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_2q_triton(state_vec, theta_list, gate_id_list, n_qubits, smaller_target_qubit, larger_target_qubit, in_place=False)
+        elif n_target_wires==3:
+            t1, t2, t3 = sorted_unique_targets_list
+            output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton(state_vec, theta_list, gate_id_list, n_qubits, t1, t2, t3, in_place=False)
+        else:
+            assert n_target_wires<=3, "targets must be <=3"
         save_state_for_backward(ctx, output_vec, *gate_params, memory_save_mode=memory_save_mode)
         return output_vec
 
@@ -204,12 +179,17 @@ class NConsecutive1Q2QPauliRotatinGatesAutograd(Function):
         n_qubits = ctx.n_qubits
         sorted_unique_targets_list = ctx.sorted_unique_targets_list
         gate_id_list = ctx.gate_id_list
-
-        smaller_target_qubit = sorted_unique_targets_list[0]
-        larger_target_qubit = sorted_unique_targets_list[1]
-
         theta_list = [t for t in gate_params]
-        final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, smaller_target_qubit, larger_target_qubit)
+
+        n_target_wires = len(sorted_unique_targets_list)
+        if n_target_wires==2:
+            smaller_target_qubit, larger_target_qubit = sorted_unique_targets_list
+            final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, smaller_target_qubit, larger_target_qubit)
+        elif n_target_wires==3:
+            t1, t2, t3 = sorted_unique_targets_list
+            final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, t1, t2, t3)
+        else:
+            assert n_target_wires<=3, "targets must be <=3"
         return final_grad_state_vec, None, None, None, None, None, *grad_params
 
 class FusedOneQubitBlockAutograd(Function):

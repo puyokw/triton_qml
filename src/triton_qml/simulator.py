@@ -10,8 +10,8 @@ from triton_qml.constant_gate_triton_autograd import (
     TritonGateAutogradCZ, TritonGateAutogradCNOT, TritonGateAutogradSWAP
 )
 from triton_qml.fusion_gate_triton_autograd import (
-    NConsecutive1QPauliRotatinGatesAutograd, 
-    NConsecutive1Q2QPauliRotatinGatesAutograd, 
+    NConsecutive1QPauliRotationGatesAutograd, 
+    NConsecutive1Q2QPauliRotationGatesAutograd, 
     FusedOneQubitBlockAutograd, FusedCZLayerAutograd, FusedCNOTLayerAutograd, 
     FusedTwoQubitBlockAutograd, FusedThreeQubitBlockAutograd
 )
@@ -388,15 +388,29 @@ class PyTorchBackend:
 
     def apply_fused_two_qubit_block(self, state_vec: Tensor, gate_name_list: list[str],
                                     control_and_target_qubit_list: list[int | list[int]], gate_params_list) -> torch.Tensor:
-        assert len(gate_name_list)==len(gate_params_list)
+        # assert len(gate_name_list)==len(gate_params_list), f"gate_name: {gate_name_list}, params: {gate_params_list}"
+        # variational_controlled_1q_gates = ['crx', 'cry', 'crz']
+        # variational_1q_gates = ['rx', 'ry', 'rz']
+        # variational_2q_gates = ['rxx', 'ryy', 'rzz']
+        constant_gates = ['x', 'y', 'z', 's', 'sdag', 't', 'tdag', 'h', 'sqrtx', 'sqrtxdag']
         gate_dict = {'rx': self.apply_rx_gate, 'ry': self.apply_ry_gate, 'rz': self.apply_rz_gate,
                      'rxx': self.apply_rxx_gate, 'ryy': self.apply_ryy_gate, 'rzz': self.apply_rzz_gate, 
-                     'crx': self.apply_crx_gate, 'cry': self.apply_cry_gate, 'crz': self.apply_crz_gate}
-        # cp gate
-        for gate_name, gate_param, control_and_targets in zip(gate_name_list, gate_params_list, control_and_target_qubit_list):
+                     'crx': self.apply_crx_gate, 'cry': self.apply_cry_gate, 'crz': self.apply_crz_gate, 'cp': self.apply_cp_gate, 
+                     'x': self.apply_X_gate, 'y': self.apply_Y_gate, 'z': self.apply_Z_gate, 's': self.apply_S_gate, 'sdag': self.apply_Sdag_gate, 
+                     't': self.apply_T_gate, 'tdag': self.apply_Tdag_gate, 'h': self.apply_H_gate, 'sqrtx': self.apply_sqrtX_gate, 'sqrtxdag': self.apply_sqrtXdag_gate, 
+                     'cnot': self.apply_cnot_gate, 'cz': self.apply_cz_gate, 'swap': self.apply_swap_gate}
+
+        param_iter = 0
+        for gate_name, control_and_targets in zip(gate_name_list, control_and_target_qubit_list):
             if isinstance(control_and_targets, int):
                 control_and_targets = [control_and_targets]
-            state_vec = gate_dict[gate_name](state_vec, gate_param, *control_and_targets)
+
+            if gate_name in constant_gates:
+                state_vec = gate_dict[gate_name](state_vec, *control_and_targets)
+            else:
+                gate_param = gate_params_list[param_iter]
+                state_vec = gate_dict[gate_name](state_vec, gate_param, *control_and_targets)
+                param_iter += 1
         return state_vec
 
     def apply_fused_three_qubit_block(self, state_vec: Tensor, 
@@ -492,15 +506,15 @@ class TritonBackend:
         return TritonGateAutogradDiagonalConstant.apply(state_vec, diag_vec, self.sim.n_qubits, target_qubit)
     
     def apply_rx_gate(self, state_vec, theta, target_qubit):
-        return NConsecutive1QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['rx']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['rx']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
         # return TritonSingleQubitRotationGateAutograd.apply(state_vec, 'rx', theta,target_qubit, self.sim.n_qubits,  self.memory_save_mode)
 
     def apply_ry_gate(self, state_vec, theta, target_qubit):
-        return NConsecutive1QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['ry']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['ry']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
         # return TritonSingleQubitRotationGateAutograd.apply(state_vec, 'ry', theta, target_qubit, self.sim.n_qubits, self.memory_save_mode)
 
     def apply_rz_gate(self, state_vec, theta, target_qubit):
-        return NConsecutive1QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['rz']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['rz']], target_qubit, self.sim.n_qubits, self.memory_save_mode, theta)
         # return TritonGateAutogradRz.apply(state_vec, theta, self.sim.n_qubits, target_qubit, self.memory_save_mode)
 
     def apply_rxx_gate(self, state_vec, theta, target_qubit_1, target_qubit_2):
@@ -508,21 +522,21 @@ class TritonBackend:
             sorted_unique_targets_list = [target_qubit_1, target_qubit_2]
         else:
             sorted_unique_targets_list = [target_qubit_2, target_qubit_1]
-        return NConsecutive1Q2QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['rxx']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['rxx']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
 
     def apply_ryy_gate(self, state_vec, theta, target_qubit_1, target_qubit_2):
         if target_qubit_1<target_qubit_2:
             sorted_unique_targets_list = [target_qubit_1, target_qubit_2]
         else:
             sorted_unique_targets_list = [target_qubit_2, target_qubit_1]
-        return NConsecutive1Q2QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['ryy']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['ryy']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
 
     def apply_rzz_gate(self, state_vec, theta, target_qubit_1, target_qubit_2):
         if target_qubit_1<target_qubit_2:
             sorted_unique_targets_list = [target_qubit_1, target_qubit_2]
         else:
             sorted_unique_targets_list = [target_qubit_2, target_qubit_1]
-        return NConsecutive1Q2QPauliRotatinGatesAutograd.apply(state_vec, [GATE_BASE_ID['rzz']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
+        return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, [GATE_BASE_ID['rzz']], [target_qubit_1, target_qubit_2], sorted_unique_targets_list, self.sim.n_qubits, self.memory_save_mode, theta)
 
     def apply_crx_gate(self, state_vec, theta, control_qubit, target_qubit):
         return self.apply_fused_two_qubit_block(state_vec, ['crx'], [control_qubit, target_qubit], [theta])
@@ -552,9 +566,10 @@ class TritonBackend:
         return TritonGateAutogradSWAP.apply(state_vec, self.sim.n_qubits, target_qubit1, target_qubit2)
 
     def apply_single_qubit_pauli_rotation_gate_sequence(self, state_vec: Tensor, gate_name_list: list[str], target_qubit: int, gate_params_list) -> Tensor:
-        assert len(gate_name_list)==len(gate_params_list)
+        assert len(gate_name_list)==len(gate_params_list), "Mismatch between number of gates and parameters."
+        assert all( gate in ['rx', 'ry', 'rz'] for gate in gate_name_list), f"Invalid gate(s) for 1Q sequence. Expected only rx, ry, rz, but got: {gate_name_list}"
         gate_id_list = [GATE_BASE_ID[gate_name] for gate_name in gate_name_list]
-        return NConsecutive1QPauliRotatinGatesAutograd.apply(state_vec, gate_id_list, target_qubit, self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
+        return NConsecutive1QPauliRotationGatesAutograd.apply(state_vec, gate_id_list, target_qubit, self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
 
     def apply_single_qubits_gate_sequence(self, state_vec: Tensor, gate_name_list: list[str],
                                           target_qubit: int, gate_params_list: list[Tensor]) -> Tensor:
@@ -576,6 +591,7 @@ class TritonBackend:
 
     def apply_1q2q_pauli_rotation_gate_sequence(self, state_vec: Tensor, gate_name_list, target_qubit_list: list[int | list[int]], gate_params_list) -> Tensor:
         assert len(gate_name_list)==len(gate_params_list)
+        target_qubit_list = [[t] if isinstance(t, int) else t for t in target_qubit_list]
         flat_targets =[]
         for t in target_qubit_list:
             if isinstance(t, (list, tuple)):
@@ -583,11 +599,23 @@ class TritonBackend:
             else:
                 flat_targets.append(t)
         sorted_unique_targets_list = sorted(list(set(flat_targets)))
-        assert len(sorted_unique_targets_list) == 2, "Fused block must act on exactly 2 qubits."
-        gate_id_list = [GATE_BASE_ID[gate_name] for gate_name in gate_name_list]
-        gate_id_list = [id+3 if id<=2 else id for id in gate_id_list]
-        return NConsecutive1Q2QPauliRotatinGatesAutograd.apply(state_vec, gate_id_list, target_qubit_list, sorted_unique_targets_list, 
-                                                               self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
+        n_target_wires = len(sorted_unique_targets_list)
+        if n_target_wires==1:
+            return self.apply_single_qubit_pauli_rotation_gate_sequence(state_vec, gate_name_list, sorted_unique_targets_list[0], gate_params_list)
+        elif n_target_wires==2:
+            assert all( (gate in ['rxx','ryy','rzz'] and len(set(t_list))==2) or (gate in ['rx','ry','rz'] and len(set(t_list))==1) for gate, t_list in zip(gate_name_list, target_qubit_list) )
+            _, t2 = sorted_unique_targets_list
+            gate_id_list = [GATE_BASE_ID[gate_name] for gate_name in gate_name_list]
+            gate_id_list = [id+3 if id<=2 and t[0]==t2 else id for id, t in zip(gate_id_list, target_qubit_list)]
+            # print(f"gate_id_list: {gate_id_list}")
+            return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, gate_id_list, target_qubit_list, sorted_unique_targets_list, 
+                                                                self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
+        else: # n_target_wires>=3: 
+            dtype = gate_params_list[0].dtype
+            device = state_vec.device
+            gate_id_list, gate_params_list = compile_gate_sequence(gate_name_list, target_qubit_list, gate_params_list, sorted_unique_targets_list, dtype, device)
+            return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, gate_id_list, target_qubit_list, sorted_unique_targets_list, 
+                                                                self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
 
     def apply_fused_two_qubit_block(self, state_vec: Tensor, gate_name_list: list[str], 
                                     control_and_target_qubit_list: list[int | list[int]], gate_params_list: list[Tensor]) -> torch.Tensor:
@@ -599,9 +627,7 @@ class TritonBackend:
                 flat_targets.append(t)
         unique_targets_list = sorted(list(set(flat_targets)))
         assert len(unique_targets_list) == 2, "Fused block must act on exactly 2 qubits."
-        smaller_target_qubit = unique_targets_list[0]
-        larger_target_qubit = unique_targets_list[1]
-
+        smaller_target_qubit, larger_target_qubit = unique_targets_list
         theta_dtype = self.sim.expected_dtype
         theta_device = state_vec.device
         # gate_id_list, theta_list = compile_gate_sequence(gate_name_list, control_and_target_qubit_list, 
@@ -622,17 +648,18 @@ class TritonBackend:
                 tmp_theta = torch.zeros(1, dtype=theta_dtype, device=theta_device) # dummy variable
                 theta_list.append(tmp_theta)
             elif gate_id>=100:
-                if targets==larger_target_qubit:
+                if targets[0]==larger_target_qubit:
                     gate_id+=10
                 gate_id_list.append(gate_id)
                 tmp_theta = torch.zeros(1, dtype=theta_dtype, device=theta_device) # dummy variable
                 theta_list.append(tmp_theta)
             else:
-                if gate_id in [0,1,2,12,13,14] and targets==larger_target_qubit:
+                if gate_id in [0,1,2,12,13,14] and targets[0]==larger_target_qubit:
                     gate_id+=3
                 gate_id_list.append(gate_id)
                 theta_list.append(gate_params_list[theta_itr])
                 theta_itr+=1
+        # print(f"gate_name: {gate_name_list}, targets_list: {control_and_target_qubit_list}, gate_id: {gate_id_list}, theta: {theta_list}")
         return FusedTwoQubitBlockAutograd.apply(state_vec, gate_id_list, smaller_target_qubit, larger_target_qubit, 
                                                 self.sim.n_qubits, self.memory_save_mode, *theta_list)
 

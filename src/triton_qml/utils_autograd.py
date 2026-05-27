@@ -36,7 +36,9 @@ def compile_gate_sequence(gate_names_list, control_and_target_qubit_list, gate_p
         if len(local_targets) == 1:
             gate_id = base_op | (local_targets[0] << 8)
         elif len(local_targets) == 2:
-            gate_id = base_op | (local_targets[1] << 8) | (local_targets[0] << 16)
+            gate_id = base_op | (local_targets[0] << 8) | (local_targets[1] << 16)
+        elif len(local_targets) == 3:
+            gate_id = base_op | (local_targets[0] << 8) | (local_targets[1] << 16) | (local_targets[2]<<24)
         gate_id_list.append(gate_id)
 
         if base_op >= 100: # constant gate

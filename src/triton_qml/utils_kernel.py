@@ -2,6 +2,10 @@ import torch
 import triton
 import triton.language as tl
 
+@triton.jit
+def _insert_zero(idx, t):
+    # インデックス idx の下から t 番目の位置に '0' を1つ挿入する
+    return (idx & ((1 << t) - 1)) | ((idx >> t) << (t + 1))
 
 # cos(t/2)I-i sin(t/2)X = [[c,-i s], [-i s, c]]
 @triton.jit
