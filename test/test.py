@@ -10,8 +10,8 @@ from triton_qml.simulator import FunctionalQuantumSimulator
 
 
 @parameterized_class(('n_qubits', 'batch_size', 'dtype'), [
-   (4, 100, 'float32'),
-   (4, 30, 'float64'),
+   (5, 100, 'float32'),
+   (6, 30, 'float64'),
    (4, 10_000, 'float32'),
    (16, 2, 'float32'),
 ])
@@ -469,6 +469,42 @@ class TestQuantumSimulatorBackends(unittest.TestCase):
                                 params=thetas
                             )
 
+    def test_fused_pauli_rotation_gates_4q(self):
+        if self.n_qubits < 4:
+            return
+        variational_1q_gates = ['rx', 'ry', 'rz']
+        variational_2q_gates = ['rxx', 'ryy', 'rzz']
+        gate_methods = variational_1q_gates + variational_2q_gates
+        for gate_names in itertools.product(gate_methods, repeat=4):
+            gate_name_list = list(gate_names)
+            gate_name1, gate_name2, gate_name3, gate_name4 = gate_name_list
+            n_target1 = 2 if gate_name1 in variational_2q_gates else 1
+            for target_qubits1 in itertools.permutations(range(self.n_qubits), n_target1):
+                target_qubit_list1 = list(target_qubits1)
+                n_target2 = 2 if gate_name2 in variational_2q_gates else 1
+                for target_qubits2 in itertools.permutations(range(self.n_qubits), n_target2):
+                    target_qubit_list2 = list(target_qubits2)
+                    n_target3 = 2 if gate_name3 in variational_2q_gates else 1
+                    for target_qubits3 in itertools.permutations(range(self.n_qubits), n_target3):
+                        target_qubit_list3 = list(target_qubits3)
+                        n_target4 = 2 if gate_name4 in variational_2q_gates else 1
+                        for target_qubits4 in itertools.permutations(range(self.n_qubits), n_target4):
+                            target_qubit_list4 = list(target_qubits4)
+                            flat_target_qubit_list = target_qubit_list1 + target_qubit_list2 + target_qubit_list3 + target_qubit_list4
+                            unique_target_qubit_list = list(set(flat_target_qubit_list))
+                            formatted_target_list = [
+                                target_qubit_list1 if n_target1 == 2 else target_qubit_list1[0],
+                                target_qubit_list2 if n_target2 == 2 else target_qubit_list2[0],
+                                target_qubit_list3 if n_target3 == 2 else target_qubit_list3[0],
+                                target_qubit_list4 if n_target4 == 2 else target_qubit_list4[0]
+                            ]
+                            if len(unique_target_qubit_list)==4:
+                                thetas = [torch.randn(self.batch_size, device=self.device, dtype=self.expected_dtype) for _ in range(4)]
+                                self._assert_forward_backward_consistency(
+                                    lambda s, p1, p2, p3, p4: self.pytorch_sim.apply_1q2q_pauli_rotation_gate_sequence(s, gate_name_list, formatted_target_list, [p1,p2,p3,p4]),
+                                    lambda s, p1, p2, p3, p4: self.triton_sim.apply_1q2q_pauli_rotation_gate_sequence(s, gate_name_list, formatted_target_list, [p1,p2,p3,p4]),
+                                    params=thetas
+                                )
 '''
     def test_fused_three_single_qubit_gates(self):
         variational_gates = ['rx', 'ry', 'rz']
