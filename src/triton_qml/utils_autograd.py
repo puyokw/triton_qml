@@ -20,6 +20,7 @@ def compile_gate_sequence(gate_names_list, control_and_target_qubit_list, gate_p
     gate_id_list = []
     theta_list = []
     theta_itr = 0
+    assert len(gate_names_list)==len(control_and_target_qubit_list)
     for name, targets in zip(gate_names_list, control_and_target_qubit_list):
         base_op = GATE_BASE_ID[name]
         if isinstance(targets, int):

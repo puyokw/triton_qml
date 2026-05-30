@@ -21,6 +21,8 @@ from triton_qml.fusion_gate_2q_triton_kernel import functional_apply_n_1q2q_paul
 from triton_qml.fusion_gate_2q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward, get_fused_two_qubit_block_backward_triton
 from triton_qml.fusion_gate_3q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton
 from triton_qml.fusion_gate_3q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward
+from triton_qml.fusion_gate_4q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton
+from triton_qml.fusion_gate_4q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward
 
 class FusedCZLayerAutograd(Function):
     @staticmethod
@@ -165,8 +167,12 @@ class NConsecutive1Q2QPauliRotationGatesAutograd(Function):
         elif n_target_wires==3:
             t1, t2, t3 = sorted_unique_targets_list
             output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton(state_vec, theta_list, gate_id_list, n_qubits, t1, t2, t3, in_place=False)
+        elif n_target_wires==4:
+            t1, t2, t3, t4 = sorted_unique_targets_list
+            output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton(state_vec, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4, in_place=False)
         else:
-            assert n_target_wires<=3, "targets must be <=3"
+            assert n_target_wires<=4, "targets must be <=4"
+        # print(f"params: {theta_list}")
         save_state_for_backward(ctx, output_vec, *gate_params, memory_save_mode=memory_save_mode)
         return output_vec
 
@@ -188,8 +194,12 @@ class NConsecutive1Q2QPauliRotationGatesAutograd(Function):
         elif n_target_wires==3:
             t1, t2, t3 = sorted_unique_targets_list
             final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, t1, t2, t3)
+        elif n_target_wires==4:
+            t1, t2, t3, t4 = sorted_unique_targets_list
+            final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4)
         else:
-            assert n_target_wires<=3, "targets must be <=3"
+            assert n_target_wires<=4, "targets must be <=4"
+        # print(f"params: {theta_list}")
         return final_grad_state_vec, None, None, None, None, None, *grad_params
 
 class FusedOneQubitBlockAutograd(Function):

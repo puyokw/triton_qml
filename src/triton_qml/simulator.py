@@ -380,10 +380,14 @@ class PyTorchBackend:
         assert len(gate_name_list)==len(gate_params_list)
         gate_dict = {'rx': self.apply_rx_gate, 'ry': self.apply_ry_gate, 'rz': self.apply_rz_gate,
                      'rxx': self.apply_rxx_gate, 'ryy': self.apply_ryy_gate, 'rzz': self.apply_rzz_gate}
+        # print(len(gate_name_list), len(gate_params_list), len(target_qubit_list))
         for gate_name, gate_param, targets in zip(gate_name_list, gate_params_list, target_qubit_list):
             if isinstance(targets, int):
                 targets = [targets]
             state_vec = gate_dict[gate_name](state_vec, gate_param, *targets)
+            # def print_grad(grad):
+            #     print(f"[Hook] 途中の state_vec の勾配が計算されました: {grad}")
+            # state_vec.register_hook(print_grad)
         return state_vec
 
     def apply_fused_two_qubit_block(self, state_vec: Tensor, gate_name_list: list[str],
@@ -603,7 +607,8 @@ class TritonBackend:
         if n_target_wires==1:
             return self.apply_single_qubit_pauli_rotation_gate_sequence(state_vec, gate_name_list, sorted_unique_targets_list[0], gate_params_list)
         elif n_target_wires==2:
-            assert all( (gate in ['rxx','ryy','rzz'] and len(set(t_list))==2) or (gate in ['rx','ry','rz'] and len(set(t_list))==1) for gate, t_list in zip(gate_name_list, target_qubit_list) )
+            assert all( (gate in ['rxx','ryy','rzz'] and len(set(t_list))==2) or \
+                        (gate in [ 'rx', 'ry', 'rz'] and len(set(t_list))==1) for gate, t_list in zip(gate_name_list, target_qubit_list) )
             _, t2 = sorted_unique_targets_list
             gate_id_list = [GATE_BASE_ID[gate_name] for gate_name in gate_name_list]
             gate_id_list = [id+3 if id<=2 and t[0]==t2 else id for id, t in zip(gate_id_list, target_qubit_list)]
@@ -611,9 +616,12 @@ class TritonBackend:
             return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, gate_id_list, target_qubit_list, sorted_unique_targets_list, 
                                                                 self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
         else: # n_target_wires>=3: 
+            assert all( (gate in ['rxx','ryy','rzz'] and len(set(t_list))==2) or \
+                        (gate in [ 'rx', 'ry', 'rz'] and len(set(t_list))==1) for gate, t_list in zip(gate_name_list, target_qubit_list) )
             dtype = gate_params_list[0].dtype
             device = state_vec.device
             gate_id_list, gate_params_list = compile_gate_sequence(gate_name_list, target_qubit_list, gate_params_list, sorted_unique_targets_list, dtype, device)
+            # print(f"gate_name: {gate_name_list}, targets_list: {target_qubit_list}, gate_id: {[(gate&255,(gate>>8)&255) for gate in gate_id_list]}, theta: {gate_params_list}")
             return NConsecutive1Q2QPauliRotationGatesAutograd.apply(state_vec, gate_id_list, target_qubit_list, sorted_unique_targets_list, 
                                                                 self.sim.n_qubits, self.memory_save_mode, *gate_params_list)
 

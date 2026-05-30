@@ -13,10 +13,10 @@ from triton_qml.utils_kernel import (
 )
 from triton_qml.fusion_gate_3q_triton_kernel import (
     _insert_zeros_3q, 
-    _apply_1q_gate_on_t1, _apply_1q_gate_on_t2, _apply_1q_gate_on_t3, 
-    _apply_1q_diag_gate_on_t1, _apply_1q_diag_gate_on_t2, _apply_1q_diag_gate_on_t3, 
-    _apply_2q_pauli_rotation_on_t1t2, _apply_2q_pauli_rotation_on_t2t3, _apply_2q_pauli_rotation_on_t1t3, 
-    _apply_2q_diag_on_t1t2, _apply_2q_diag_on_t2t3, _apply_2q_diag_on_t1t3
+    _apply_1q_gate_on_t0_for_3q, _apply_1q_gate_on_t1_for_3q, _apply_1q_gate_on_t2_for_3q, 
+    _apply_1q_diag_gate_on_t0_for_3q, _apply_1q_diag_gate_on_t1_for_3q, _apply_1q_diag_gate_on_t2_for_3q, 
+    _apply_2q_pauli_rotation_on_t0t1_for_3q, _apply_2q_pauli_rotation_on_t1t2_for_3q, _apply_2q_pauli_rotation_on_t0t2_for_3q, 
+    _apply_2q_diag_on_t0t1_for_3q, _apply_2q_diag_on_t1t2_for_3q, _apply_2q_diag_on_t0t2_for_3q
 )
 from triton_qml.utils_autograd import get_block_and_warp_size
 
@@ -24,7 +24,7 @@ from triton_qml.utils_autograd import get_block_and_warp_size
 # GPU device functions #
 ########################
 @triton.jit
-def _backward_1q_on_t1(
+def _backward_1q_on_t0_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -48,7 +48,7 @@ def _backward_1q_on_t1(
     psi000_r, psi000_i, psi001_r, psi001_i, \
     psi010_r, psi010_i, psi011_r, psi011_i, \
     psi100_r, psi100_i, psi101_r, psi101_i, \
-    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1(
+    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -69,7 +69,7 @@ def _backward_1q_on_t1(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t1(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t0_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -81,7 +81,7 @@ def _backward_1q_on_t1(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_on_t2(
+def _backward_1q_on_t1_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -103,7 +103,7 @@ def _backward_1q_on_t2(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -125,7 +125,7 @@ def _backward_1q_on_t2(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t2(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t1_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -137,7 +137,7 @@ def _backward_1q_on_t2(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_on_t3(
+def _backward_1q_on_t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -159,7 +159,7 @@ def _backward_1q_on_t3(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -181,7 +181,7 @@ def _backward_1q_on_t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -193,7 +193,7 @@ def _backward_1q_on_t3(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t1(
+def _backward_1q_diag_on_t0_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -213,7 +213,7 @@ def _backward_1q_diag_on_t1(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t1(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t0_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i, 
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -233,7 +233,7 @@ def _backward_1q_diag_on_t1(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t1(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t0_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -245,7 +245,7 @@ def _backward_1q_diag_on_t1(
 
 
 @triton.jit
-def _backward_1q_diag_on_t2(
+def _backward_1q_diag_on_t1_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -265,7 +265,7 @@ def _backward_1q_diag_on_t2(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t2(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t1_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i, 
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -285,7 +285,7 @@ def _backward_1q_diag_on_t2(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t2(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t1_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -296,7 +296,7 @@ def _backward_1q_diag_on_t2(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t3(
+def _backward_1q_diag_on_t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -316,7 +316,7 @@ def _backward_1q_diag_on_t3(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_diag_gate_on_t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i, 
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -336,7 +336,7 @@ def _backward_1q_diag_on_t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_diag_gate_on_t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -348,7 +348,7 @@ def _backward_1q_diag_on_t3(
 
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t1t2(
+def _backward_2q_pauli_rotation_on_t0t1_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -373,7 +373,7 @@ def _backward_2q_pauli_rotation_on_t1t2(
     """
     # |v_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t1t2(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t0t1_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -397,7 +397,7 @@ def _backward_2q_pauli_rotation_on_t1t2(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t1t2(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t0t1_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -411,7 +411,7 @@ def _backward_2q_pauli_rotation_on_t1t2(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t2t3(
+def _backward_2q_pauli_rotation_on_t1t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -436,7 +436,7 @@ def _backward_2q_pauli_rotation_on_t2t3(
     """
     # |v_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t2t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t1t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -460,7 +460,7 @@ def _backward_2q_pauli_rotation_on_t2t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t2t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t1t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -474,7 +474,7 @@ def _backward_2q_pauli_rotation_on_t2t3(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t1t3(
+def _backward_2q_pauli_rotation_on_t0t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -499,7 +499,7 @@ def _backward_2q_pauli_rotation_on_t1t3(
     """
     # |v_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t1t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_pauli_rotation_on_t0t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -523,7 +523,7 @@ def _backward_2q_pauli_rotation_on_t1t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t1t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_pauli_rotation_on_t0t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -538,7 +538,7 @@ def _backward_2q_pauli_rotation_on_t1t3(
 
 
 @triton.jit
-def _backward_2q_diag_on_t1t2(
+def _backward_2q_diag_on_t0t1_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -559,7 +559,7 @@ def _backward_2q_diag_on_t1t2(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t1t2(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t0t1_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -580,7 +580,7 @@ def _backward_2q_diag_on_t1t2(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t1t2(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t0t1_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -592,7 +592,7 @@ def _backward_2q_diag_on_t1t2(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t2t3(
+def _backward_2q_diag_on_t1t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -613,7 +613,7 @@ def _backward_2q_diag_on_t2t3(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t2t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t1t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -634,7 +634,7 @@ def _backward_2q_diag_on_t2t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t2t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t1t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -646,7 +646,7 @@ def _backward_2q_diag_on_t2t3(
            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t1t3(
+def _backward_2q_diag_on_t0t2_for_3q(
     adj000_r, adj000_i, adj001_r, adj001_i,
     adj010_r, adj010_i, adj011_r, adj011_i,
     adj100_r, adj100_i, adj101_r, adj101_i,
@@ -667,7 +667,7 @@ def _backward_2q_diag_on_t1t3(
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
     psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t1t3(
+    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_2q_diag_on_t0t2_for_3q(
         psi000_r, psi000_i, psi001_r, psi001_i, 
         psi010_r, psi010_i, psi011_r, psi011_i,
         psi100_r, psi100_i, psi101_r, psi101_i, 
@@ -688,7 +688,7 @@ def _backward_2q_diag_on_t1t3(
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
     adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t1t3(
+    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_2q_diag_on_t0t2_for_3q(
         adj000_r, adj000_i, adj001_r, adj001_i,
         adj010_r, adj010_i, adj011_r, adj011_i,
         adj100_r, adj100_i, adj101_r, adj101_i,
@@ -720,7 +720,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if local_target1_id==0: # acting on t1
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -729,7 +729,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t1(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t0_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i,
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -741,7 +741,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif local_target1_id==1: # acting on t2
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -750,7 +750,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i,
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -762,7 +762,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # elif local_target1_id==2: # acting on t3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -771,7 +771,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i,
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -787,7 +787,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if local_target1_id==0: # acting on t1
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -796,7 +796,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t1(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t0_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -808,7 +808,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif local_target1_id==1: # acting on t2
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -817,7 +817,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -829,7 +829,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # elif local_target1_id==3: # acting on t3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U10_r, -U10_i, 
@@ -838,7 +838,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -855,7 +855,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if local_target1_id==0: # acting on t1
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t1(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t0_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i
@@ -863,7 +863,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t1(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t0_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -874,7 +874,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif local_target1_id==1: # acting on t2
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i
@@ -882,7 +882,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -893,7 +893,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # elif local_target1_id==2: # acting on t3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_diag_gate_on_t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i
@@ -901,7 +901,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_diag_on_t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -922,7 +922,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -933,7 +933,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -948,7 +948,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif flag==6: # on t2t3, b110=6
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t2t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -959,7 +959,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -974,7 +974,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # on t3t1, b101=5
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -985,7 +985,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1010,7 +1010,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -1021,7 +1021,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1036,7 +1036,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif flag==6: # on t2t3, b110=6
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t2t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -1047,7 +1047,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1062,7 +1062,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # on t3t1, b101=5
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U30_r, -U30_i,
@@ -1073,7 +1073,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1095,7 +1095,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t1t2(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t0t1_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i, 
@@ -1104,7 +1104,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t1t2(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t0t1_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1116,7 +1116,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         elif flag==6: # on t2t3, b110=6
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t2t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t1t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i, 
@@ -1125,7 +1125,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t2t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t1t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1137,7 +1137,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
         else: # on t3t1, b101=5
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t1t3(
+            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_diag_on_t0t2_for_3q(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, -U00_i, U11_r, -U11_i, 
@@ -1146,7 +1146,7 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t1t3(
+            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_diag_on_t0t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
@@ -1341,7 +1341,10 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(
     output_grad_params_theta_fp = output_grad_params_theta.contiguous().view(dtype)
     # stride_grad_params = output_grad_params_theta.stride(0)
 
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
+    # block_size, warp_size = get_block_and_warp_size(n_qubits)
+    # block_size, warp_size = 1024, 16
+    block_size, warp_size = 512, 8
+    # block_size, warp_size = 256, 4
     # (512, 8) or (256,4)
     #block_size = 1024
     #warp_size = 16
@@ -1370,6 +1373,8 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(
         BLOCK_SIZE=block_size, 
         num_warps=warp_size,
     )
+    # print(f"Number of registers used in Backward: {triton_kernel.n_regs}")
+    # print(f"Spill loads: {triton_kernel.n_spills}")
     # with open(f'triton_PTX_{n_gates}gates_v2.ptx', 'w') as f:
     #     print(triton_kernel.asm['ptx'], file=f)
     return output_adj_state, output_grad_params_theta
@@ -1654,13 +1659,13 @@ def _fused_two_qubit_block_backward_kernel(
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
         elif current_gate_id==108: # sqrtX(t1), U^dagger=sqrtXdag
             U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
+            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t0_for_3q(
                 psi00_r, psi00_i, psi01_r, psi01_i, 
                 psi10_r, psi10_i, psi11_r, psi11_i, 
                 U00_r, U00_i, U01_r, U01_i,
                 U10_r, U10_i, U11_r, U11_i
             )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1(
+            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t0_for_3q(
                 adj00_r, adj00_i, adj01_r, adj01_i, 
                 adj10_r, adj10_i, adj11_r, adj11_i, 
                 U00_r, U00_i, U01_r, U01_i,
@@ -1669,13 +1674,13 @@ def _fused_two_qubit_block_backward_kernel(
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
         elif current_gate_id==109: # sqrtXdag(t1), U^dagger = sqrtX
             U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
+            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t0_for_3q(
                 psi00_r, psi00_i, psi01_r, psi01_i, 
                 psi10_r, psi10_i, psi11_r, psi11_i, 
                 U00_r, U00_i, U01_r, U01_i,
                 U10_r, U10_i, U11_r, U11_i
             )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1(
+            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t0_for_3q(
                 adj00_r, adj00_i, adj01_r, adj01_i, 
                 adj10_r, adj10_i, adj11_r, adj11_i, 
                 U00_r, U00_i, U01_r, U01_i,
@@ -1739,13 +1744,13 @@ def _fused_two_qubit_block_backward_kernel(
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
         elif current_gate_id==118: # sqrtX(t2), U^dagger=sqrtXdag
             U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
+            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1_for_3q(
                 psi00_r, psi00_i, psi01_r, psi01_i, 
                 psi10_r, psi10_i, psi11_r, psi11_i, 
                 U00_r, U00_i, U01_r, U01_i,
                 U10_r, U10_i, U11_r, U11_i
             )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t2(
+            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1_for_3q(
                 adj00_r, adj00_i, adj01_r, adj01_i, 
                 adj10_r, adj10_i, adj11_r, adj11_i, 
                 U00_r, U00_i, U01_r, U01_i,
@@ -1754,13 +1759,13 @@ def _fused_two_qubit_block_backward_kernel(
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
         elif current_gate_id==119: # sqrtXdag(t2), U^dagger=sqrtX
             U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
+            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1_for_3q(
                 psi00_r, psi00_i, psi01_r, psi01_i, 
                 psi10_r, psi10_i, psi11_r, psi11_i, 
                 U00_r, U00_i, U01_r, U01_i,
                 U10_r, U10_i, U11_r, U11_i
             )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t2(
+            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1_for_3q(
                 adj00_r, adj00_i, adj01_r, adj01_i, 
                 adj10_r, adj10_i, adj11_r, adj11_i, 
                 U00_r, U00_i, U01_r, U01_i,
