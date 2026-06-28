@@ -408,7 +408,6 @@ class PyTorchBackend:
         for gate_name, control_and_targets in zip(gate_name_list, control_and_target_qubit_list):
             if isinstance(control_and_targets, int):
                 control_and_targets = [control_and_targets]
-
             if gate_name in constant_gates:
                 state_vec = gate_dict[gate_name](state_vec, *control_and_targets)
             else:
@@ -417,13 +416,26 @@ class PyTorchBackend:
                 param_iter += 1
         return state_vec
 
-    def apply_fused_three_qubit_block(self, state_vec: Tensor, 
-                                        target_qubit1: int, gate_names_t1: list[str], params_t1: list[Tensor], 
-                                        target_qubit2: int, gate_names_t2: list[str], params_t2: list[Tensor],
-                                        target_qubit3: int, gate_names_t3: list[str], params_t3: list[Tensor]) -> torch.Tensor:
-        state_vec = self.apply_single_qubits_gate_sequence(state_vec, gate_names_t1, target_qubit1, params_t1)
-        state_vec = self.apply_single_qubits_gate_sequence(state_vec, gate_names_t2, target_qubit2, params_t2)
-        state_vec = self.apply_single_qubits_gate_sequence(state_vec, gate_names_t3, target_qubit3, params_t3)
+    def apply_fused_three_qubit_block(self, state_vec: Tensor, gate_name_list: list[str],
+                                        control_and_target_qubit_list: list[int | list[int]], gate_params_list) -> torch.Tensor:
+        constant_gates = ['x', 'y', 'z', 's', 'sdag', 't', 'tdag', 'h', 'sqrtx', 'sqrtxdag']
+        gate_dict = {'rx': self.apply_rx_gate, 'ry': self.apply_ry_gate, 'rz': self.apply_rz_gate,
+                     'rxx': self.apply_rxx_gate, 'ryy': self.apply_ryy_gate, 'rzz': self.apply_rzz_gate, 
+                     'crx': self.apply_crx_gate, 'cry': self.apply_cry_gate, 'crz': self.apply_crz_gate, 'cp': self.apply_cp_gate, 
+                     'x': self.apply_X_gate, 'y': self.apply_Y_gate, 'z': self.apply_Z_gate, 's': self.apply_S_gate, 'sdag': self.apply_Sdag_gate, 
+                     't': self.apply_T_gate, 'tdag': self.apply_Tdag_gate, 'h': self.apply_H_gate, 'sqrtx': self.apply_sqrtX_gate, 'sqrtxdag': self.apply_sqrtXdag_gate, 
+                     'cnot': self.apply_cnot_gate, 'cz': self.apply_cz_gate, 'swap': self.apply_swap_gate}
+
+        param_iter = 0
+        for gate_name, control_and_targets in zip(gate_name_list, control_and_target_qubit_list):
+            if isinstance(control_and_targets, int):
+                control_and_targets = [control_and_targets]
+            if gate_name in constant_gates:
+                state_vec = gate_dict[gate_name](state_vec, *control_and_targets)
+            else:
+                gate_param = gate_params_list[param_iter]
+                state_vec = gate_dict[gate_name](state_vec, gate_param, *control_and_targets)
+                param_iter += 1
         return state_vec
     
     def calc_exp_val(self, state_vec: Tensor, x_mask: int, z_mask: int, y_count: int) -> Tensor:
@@ -672,15 +684,23 @@ class TritonBackend:
                                                 self.sim.n_qubits, self.memory_save_mode, *theta_list)
 
 
-    def apply_fused_three_qubit_block(self, state_vec: Tensor, 
-                                        target_qubit1: int, gate_names_t1: list[str], params_t1: list[Tensor], 
-                                        target_qubit2: int, gate_names_t2: list[str], params_t2: list[Tensor],
-                                        target_qubit3: int, gate_names_t3: list[str], params_t3: list[Tensor]) -> torch.Tensor:
-        return FusedThreeQubitBlockAutograd.apply(state_vec, self.sim.n_qubits, self.memory_save_mode, 
-                                                target_qubit1, gate_names_t1, 
-                                                target_qubit2, gate_names_t2, 
-                                                target_qubit3, gate_names_t3, 
-                                                *params_t1, *params_t2, *params_t3)
+    def apply_fused_three_qubit_block(self, state_vec: Tensor, gate_name_list: list[str], 
+                                      control_and_target_qubit_list: list[int | list[int]], gate_params_list: list[Tensor]) -> torch.Tensor:
+        flat_targets = []
+        for t in control_and_target_qubit_list:
+            if isinstance(t, (list, tuple)):
+                flat_targets.extend(t)
+            else:
+                flat_targets.append(t)
+        unique_targets_list = sorted(list(set(flat_targets)))
+        assert len(unique_targets_list) == 3, "Fused block must act on exactly 3 qubits."
+        smaller_target_qubit, mid_target_qubit, larger_target_qubit = unique_targets_list
+        theta_dtype = self.sim.expected_dtype
+        theta_device = state_vec.device
+        gate_id_list, theta_list = compile_gate_sequence(gate_name_list, control_and_target_qubit_list, 
+                                                         gate_params_list, unique_targets_list, theta_dtype, theta_device)
+        return FusedThreeQubitBlockAutograd.apply(state_vec, gate_id_list, smaller_target_qubit, mid_target_qubit, larger_target_qubit, 
+                                                  self.sim.n_qubits, self.memory_save_mode, *theta_list)
 
     def calc_exp_val(self, state_vec: Tensor, x_mask: int, z_mask: int, y_count: int):
         return TritonCalExpValAutograd.apply(state_vec, x_mask, z_mask, y_count, self.sim.n_qubits, self.memory_save_mode)
@@ -804,17 +824,10 @@ class FunctionalQuantumSimulator(QuantumSimulatorBase):
         gate_params_list = [self._validate_and_cast_theta(theta, "apply_fused_two_qubit_block") for theta in gate_params_list]
         return self.backend.apply_fused_two_qubit_block(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)
 
-    def apply_fused_three_qubit_block(self, state_vec: Tensor, 
-                                    target_qubit1: int, gate_names_t1_list: list[str], params_t1_list: list[Tensor],  
-                                    target_qubit2: int, gate_names_t2_list: list[str], params_t2_list: list[Tensor],
-                                    target_qubit3: int, gate_names_t3_list: list[str], params_t3_list: list[Tensor]) -> torch.Tensor:
-        params_t1_list = [self._validate_and_cast_theta(theta, "apply_fused_three_qubit_block") for theta in params_t1_list]
-        params_t2_list = [self._validate_and_cast_theta(theta, "apply_fused_three_qubit_block") for theta in params_t2_list]
-        params_t3_list = [self._validate_and_cast_theta(theta, "apply_fused_three_qubit_block") for theta in params_t3_list]
-        return self.backend.apply_fused_three_qubit_block(state_vec, 
-                                                            target_qubit1, gate_names_t1_list, params_t1_list, 
-                                                            target_qubit2, gate_names_t2_list, params_t2_list,
-                                                            target_qubit3, gate_names_t3_list, params_t3_list)
+    def apply_fused_three_qubit_block(self, state_vec: Tensor, gate_name_list: list[str],
+                                      control_and_target_qubit_list: list[int | list[int]], gate_params_list: list[Tensor]) -> torch.Tensor:
+        gate_params_list = [self._validate_and_cast_theta(theta, "apply_fused_three_qubit_block") for theta in gate_params_list]
+        return self.backend.apply_fused_three_qubit_block(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)
 
     def calc_exp_val(self, state_vec: Tensor, observable: str) -> Tensor:
         assert self.n_qubits==len(observable)

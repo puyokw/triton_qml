@@ -11,18 +11,20 @@ from triton_qml.fusion_gate_triton_kernel import (
 from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES
 from triton_qml.utils_autograd import _get_complex_dtype, save_state_for_backward, load_state_from_backward
 from triton_qml.fusion_gate_triton_backward_kernel import (
-    get_n_single_qubit_gate_sequence_backward_v2, 
+    get_n_single_qubit_gate_sequence_backward_v2
     # get_fused_two_qubit_block_backward_triton_v3, 
-    get_fused_three_qubit_block_backward_triton
+    # get_fused_three_qubit_block_backward_triton
 )
 from triton_qml.fusion_gate_1q_triton_kernel import functional_apply_n_1q_pauli_rotation_gate_sequence_triton, functional_apply_n_single_qubit_gate_sequence_triton 
 from triton_qml.fusion_gate_1q_triton_backward_kernel import get_n_1q_pauli_rotation_gate_sequence_backward, get_n_single_qubit_gate_sequence_backward_triton
 from triton_qml.fusion_gate_2q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_2q_triton, functional_apply_fused_two_qubit_block_triton
 from triton_qml.fusion_gate_2q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward, get_fused_two_qubit_block_backward_triton
-from triton_qml.fusion_gate_3q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton
-from triton_qml.fusion_gate_3q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward
+from triton_qml.fusion_gate_3q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton, functional_apply_fused_three_qubit_block_triton
+from triton_qml.fusion_gate_3q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward, get_fused_three_qubit_block_backward_triton
 from triton_qml.fusion_gate_4q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton
 from triton_qml.fusion_gate_4q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward
+from triton_qml.fusion_gate_5q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton
+from triton_qml.fusion_gate_5q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward
 
 class FusedCZLayerAutograd(Function):
     @staticmethod
@@ -170,6 +172,10 @@ class NConsecutive1Q2QPauliRotationGatesAutograd(Function):
         elif n_target_wires==4:
             t1, t2, t3, t4 = sorted_unique_targets_list
             output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton(state_vec, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4, in_place=False)
+        # the compile time for n_target_wires==5 is too long
+        # elif n_target_wires==5:
+        #     t1, t2, t3, t4, t5 = sorted_unique_targets_list
+        #     output_vec = functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton(state_vec, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4, t5, in_place=False)
         else:
             assert n_target_wires<=4, "targets must be <=4"
         # print(f"params: {theta_list}")
@@ -197,6 +203,10 @@ class NConsecutive1Q2QPauliRotationGatesAutograd(Function):
         elif n_target_wires==4:
             t1, t2, t3, t4 = sorted_unique_targets_list
             final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4)
+        # the compile time for n_target_wires==5 is too long
+        # elif n_target_wires==5:
+        #     t1, t2, t3, t4, t5 = sorted_unique_targets_list
+        #     final_grad_state_vec, grad_params = get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward(final_state_vec, grad_output, theta_list, gate_id_list, n_qubits, t1, t2, t3, t4, t5)
         else:
             assert n_target_wires<=4, "targets must be <=4"
         # print(f"params: {theta_list}")
@@ -264,87 +274,43 @@ class FusedTwoQubitBlockAutograd(Function):
 
 class FusedThreeQubitBlockAutograd(Function):
     @staticmethod
-    def forward(ctx, state_vec: Tensor, n_qubits: int, memory_save_mode: bool, 
-                target_qubit1: int, gate_names1: list[str],
-                target_qubit2: int, gate_names2: list[str],
-                target_qubit3: int, gate_names3: list[str], 
-                *all_params: Tensor):
-        
-        num_params1 = len(gate_names1)
-        num_params2 = len(gate_names2)
-        params1 = all_params[:num_params1]
-        params2 = all_params[num_params1:(num_params1+num_params2)]
-        params3 = all_params[(num_params1+num_params2):]
-
-        # 順序を固定するため、常に t1 < t2 < t3 を内部で保証する
-        if target_qubit1 > target_qubit2:
-            target_qubit1, target_qubit2 = target_qubit2, target_qubit1
-            gate_names1, gate_names2 = gate_names2, gate_names1
-            params1, params2 = params2, params1
-        if target_qubit2 > target_qubit3:
-            target_qubit2, target_qubit3 = target_qubit3, target_qubit2
-            gate_names2, gate_names3 = gate_names3, gate_names2
-            params2, params3 = params3, params2
-        if target_qubit1 > target_qubit2:
-            target_qubit1, target_qubit2 = target_qubit2, target_qubit1
-            gate_names1, gate_names2 = gate_names2, gate_names1
-            params1, params2 = params2, params1
+    def forward(ctx, state_vec: Tensor, 
+                gate_id_list: list[int], 
+                smaller_target_qubit: int,
+                mid_target_qubit: int,  
+                larger_target_qubit: int, 
+                n_qubits: int, 
+                memory_save_mode: bool, 
+                *gate_params: Tensor):
         
         ctx.n_qubits = n_qubits
-        ctx.gate_names1, ctx.gate_names2, ctx.gate_names3 = gate_names1, gate_names2, gate_names3
-        ctx.target_qubit1, ctx.target_qubit2,ctx.target_qubit3 = target_qubit1, target_qubit2, target_qubit3
-
-        U_list1 = [GATE_MATRIX_BUILDERS[name](param) for name, param in zip(gate_names1, params1)]
-        U_list2 = [GATE_MATRIX_BUILDERS[name](param) for name, param in zip(gate_names2, params2)]
-        U_list3 = [GATE_MATRIX_BUILDERS[name](param) for name, param in zip(gate_names3, params3)]
-        final_state_vec = functional_apply_fused_three_qubit_block_triton(state_vec, U_list1, U_list2, U_list3, n_qubits, target_qubit1, target_qubit2, target_qubit3, in_place=False)
-        save_state_for_backward(ctx, final_state_vec, *params1, *params2, *params3, memory_save_mode=memory_save_mode) # 保存する時も順序を保証
+        ctx.smaller_target_qubit = smaller_target_qubit
+        ctx.mid_target_qubit = mid_target_qubit
+        ctx.larger_target_qubit = larger_target_qubit
+        ctx.gate_id_list = gate_id_list
+        theta_list = [t for t in gate_params]
+        
+        final_state_vec = functional_apply_fused_three_qubit_block_triton(state_vec, theta_list, gate_id_list, n_qubits, smaller_target_qubit, mid_target_qubit, larger_target_qubit, in_place=False)
+        save_state_for_backward(ctx, final_state_vec, *gate_params, memory_save_mode=memory_save_mode) # 保存する時も順序を保証
         return final_state_vec
 
     @staticmethod
     def backward(ctx, grad_output: Tensor):
         saved_tensors = load_state_from_backward(ctx)
         final_state_vec = saved_tensors[0]
-        all_params_sorted = saved_tensors[1:]
+        gate_params = saved_tensors[1:]
         
         n_qubits = ctx.n_qubits
-        gate_names1, gate_names2, gate_names3 = ctx.gate_names1, ctx.gate_names2, ctx.gate_names3
-        t1, t2, t3 = ctx.target_qubit1, ctx.target_qubit2, ctx.target_qubit3
-        num_params1 = len(gate_names1)
-        num_params2 = len(gate_names2)
+        gate_id_list = ctx.gate_id_list
 
-        op_sequence_t1 = []
-        param_idx = 0
-        for name in gate_names1:
-            op_sequence_t1.append({"name": name, "param": all_params_sorted[param_idx], "target": t1})
-            param_idx += 1
-        U_t1_list = [GATE_MATRIX_BUILDERS[op["name"]](op["param"]) for op in op_sequence_t1]
-        dU_dtheta_t1_list = [GATE_DERIVATIVES[op["name"]](op["param"]) for op in op_sequence_t1]
+        smaller_target_qubit = ctx.smaller_target_qubit
+        mid_target_qubit = ctx.mid_target_qubit
+        larger_target_qubit = ctx.larger_target_qubit
+        theta_list = [t for t in gate_params]
 
-        op_sequence_t2 =[]
-        for name in gate_names2:
-            op_sequence_t2.append({"name": name, "param": all_params_sorted[param_idx], "target": t2})
-            param_idx += 1
-        U_t2_list = [GATE_MATRIX_BUILDERS[op["name"]](op["param"]) for op in op_sequence_t2]
-        dU_dtheta_t2_list = [GATE_DERIVATIVES[op["name"]](op["param"]) for op in op_sequence_t2]
-        
-        op_sequence_t3 =[]
-        for name in gate_names3:
-            op_sequence_t3.append({"name": name, "param": all_params_sorted[param_idx], "target": t3})
-            param_idx += 1
-        U_t3_list = [GATE_MATRIX_BUILDERS[op["name"]](op["param"]) for op in op_sequence_t3]
-        dU_dtheta_t3_list = [GATE_DERIVATIVES[op["name"]](op["param"]) for op in op_sequence_t3]
-
-        current_grad, grad_params = get_fused_three_qubit_block_backward_triton(final_state_vec, grad_output, U_t1_list, U_t2_list, U_t3_list, 
-                                                                                dU_dtheta_t1_list, dU_dtheta_t2_list, dU_dtheta_t3_list, 
-                                                                                n_qubits, t1, t2, t3)
-        grad_params1 = grad_params[:num_params1]
-        grad_params2 = grad_params[num_params1:(num_params1+num_params2)]
-        grad_params3 = grad_params[(num_params1+num_params2):]
-
-        # current_grad, grad_params1, grad_params2 = get_fused_2qubit_block_backward_triton(state_vec, grad_output, U_t1_list, U_t2_list, dU_dtheta_t1_list, dU_dtheta_t2_list, n_qubits, t1, t2)
+        current_grad, grad_params = get_fused_three_qubit_block_backward_triton(final_state_vec, grad_output, theta_list, gate_id_list, 
+                                                                                n_qubits, smaller_target_qubit, mid_target_qubit, larger_target_qubit)
         return (
-            current_grad, None, None, None, None, None, None, None, None,
-            *grad_params1, *grad_params2, *grad_params3
+            current_grad, None, None, None, None, None, None, *grad_params
         )
 

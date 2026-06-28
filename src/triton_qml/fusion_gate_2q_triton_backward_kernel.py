@@ -21,7 +21,7 @@ from triton_qml.utils_autograd import get_block_and_warp_size
 # GPU device functions #
 ########################
 @triton.jit
-def _backward_1q_on_t1(
+def _backward_1q_on_t0(
     grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i,
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_00_r, psi_00_i, psi_01_r, psi_01_i, psi_10_r, psi_10_i, psi_11_r, psi_11_i,
@@ -63,7 +63,7 @@ def _backward_1q_on_t1(
            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t1(
+def _backward_1q_diag_on_t0(
     grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i,
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_00_r, psi_00_i, psi_01_r, psi_01_i, psi_10_r, psi_10_i, psi_11_r, psi_11_i,
@@ -99,7 +99,7 @@ def _backward_1q_diag_on_t1(
            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_on_t2(
+def _backward_1q_on_t1(
     grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i,
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_00_r, psi_00_i, psi_01_r, psi_01_i, psi_10_r, psi_10_i, psi_11_r, psi_11_i,
@@ -140,7 +140,7 @@ def _backward_1q_on_t2(
            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t2(
+def _backward_1q_diag_on_t1(
     grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i,
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_00_r, psi_00_i, psi_01_r, psi_01_i, psi_10_r, psi_10_i, psi_11_r, psi_11_i,
@@ -178,7 +178,7 @@ def _backward_1q_diag_on_t2(
 
 
 @triton.jit
-def _backward_controlled_1q_on_c2t1(
+def _backward_controlled_1q_on_c1t0_for_2q(
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_10_r, psi_10_i, psi_11_r, psi_11_i,
     U_00_r, U_00_i, U_01_r, U_01_i,
@@ -213,7 +213,7 @@ def _backward_controlled_1q_on_c2t1(
     return grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_controlled_1q_diag_on_c2t1(
+def _backward_controlled_1q_diag_on_c1t0_for_2q(
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
     psi_10_r, psi_10_i, psi_11_r, psi_11_i,
     U_00_real, U_00_imag, U_11_real, U_11_imag,
@@ -242,7 +242,7 @@ def _backward_controlled_1q_diag_on_c2t1(
     return grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_controlled_1q_on_c1t2(
+def _backward_controlled_1q_on_c0t1_for_2q(
     grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i,
     psi_01_r, psi_01_i, psi_11_r, psi_11_i,
     U_00_r, U_00_i, U_01_r, U_01_i,
@@ -277,7 +277,7 @@ def _backward_controlled_1q_on_c1t2(
     return grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i, grad_theta_real
 
 @triton.jit
-def _backward_controlled_1q_diag_on_c1t2(
+def _backward_controlled_1q_diag_on_c0t1_for_2q(
     grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i,
     psi_01_r, psi_01_i, psi_11_r, psi_11_i,
     U_00_real, U_00_imag, U_11_real, U_11_imag,
@@ -419,7 +419,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t1(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t0(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -442,7 +442,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t1(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t0(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -463,7 +463,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_diag_on_t1(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_diag_on_t0(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -485,7 +485,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t2(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t1(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -508,7 +508,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t2(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t1(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -529,7 +529,7 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
         # calculate <grad_out| dU_dtheta |psi>
         # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_diag_on_t2(
+        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_diag_on_t1(
             grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -906,7 +906,7 @@ def _fused_two_qubit_block_backward_kernel(
                 current_gate_id, current_theta
             )
         elif current_gate_id==12: # crx(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged, but are required for calculating gradients
+            # psi00 and psi10 are unchanged
             # load dU/dtheta
             dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
             dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rx(current_theta)
@@ -918,7 +918,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t2(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c0t1_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -938,7 +938,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t2(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c0t1_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -947,7 +947,7 @@ def _fused_two_qubit_block_backward_kernel(
                 dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
             )
         elif current_gate_id==14: # crz(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged, but required for calculating gradients
+            # psi00 and psi10 are unchanged
             # rz on (psi01, psi11)
             # load dU/dtheta
             dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rz_vec(current_theta)
@@ -958,7 +958,7 @@ def _fused_two_qubit_block_backward_kernel(
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, -U00_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c1t2(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c0t1_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U11_r, U11_i,
@@ -978,7 +978,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c2t1(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t0_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -1000,7 +1000,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c2t1(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t0_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -1019,7 +1019,7 @@ def _fused_two_qubit_block_backward_kernel(
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, -U00_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c2t1(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c1t0_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U11_r, U11_i,

@@ -13,12 +13,12 @@ from triton_qml.utils_kernel import (
 )
 from triton_qml.fusion_gate_4q_triton_kernel import (
     _insert_zeros_4q, 
-    _apply_1q_gate_on_t1, _apply_1q_gate_on_t2, _apply_1q_gate_on_t3, _apply_1q_gate_on_t4, 
-    _apply_1q_diag_gate_on_t1, _apply_1q_diag_gate_on_t2, _apply_1q_diag_gate_on_t3, _apply_1q_diag_gate_on_t4, 
-    _apply_2q_pauli_rotation_on_t1t2, _apply_2q_pauli_rotation_on_t1t3, _apply_2q_pauli_rotation_on_t1t4, 
-    _apply_2q_pauli_rotation_on_t2t3, _apply_2q_pauli_rotation_on_t2t4, _apply_2q_pauli_rotation_on_t3t4, 
-    _apply_2q_diag_on_t1t2, _apply_2q_diag_on_t1t3, _apply_2q_diag_on_t1t4, 
-    _apply_2q_diag_on_t2t3, _apply_2q_diag_on_t2t4, _apply_2q_diag_on_t3t4 
+    _apply_1q_gate_on_t0_for_4q, _apply_1q_gate_on_t1_for_4q, _apply_1q_gate_on_t2_for_4q, _apply_1q_gate_on_t3_for_4q, 
+    _apply_1q_diag_gate_on_t0_for_4q, _apply_1q_diag_gate_on_t1_for_4q, _apply_1q_diag_gate_on_t2_for_4q, _apply_1q_diag_gate_on_t3_for_4q, 
+    _apply_2q_pauli_rotation_on_t0t1_for_4q, _apply_2q_pauli_rotation_on_t0t2_for_4q, _apply_2q_pauli_rotation_on_t0t3_for_4q, 
+    _apply_2q_pauli_rotation_on_t1t2_for_4q, _apply_2q_pauli_rotation_on_t1t3_for_4q, _apply_2q_pauli_rotation_on_t2t3_for_4q, 
+    _apply_2q_diag_on_t0t1_for_4q, _apply_2q_diag_on_t0t2_for_4q, _apply_2q_diag_on_t0t3_for_4q, 
+    _apply_2q_diag_on_t1t2_for_4q, _apply_2q_diag_on_t1t3_for_4q, _apply_2q_diag_on_t2t3_for_4q 
 )
 from triton_qml.fusion_gate_3q_triton_kernel import (
     _apply_1q_gate_on_t0_for_3q, _apply_1q_gate_on_t1_for_3q, _apply_1q_gate_on_t2_for_3q, 
@@ -38,7 +38,7 @@ from triton_qml.utils_autograd import get_block_and_warp_size
 # GPU device functions #
 ########################
 @triton.jit
-def _backward_1q_on_t1(
+def _backward_1q_on_t0_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -93,7 +93,7 @@ def _backward_1q_on_t1(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_on_t2(
+def _backward_1q_on_t1_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -149,7 +149,7 @@ def _backward_1q_on_t2(
 
 
 @triton.jit
-def _backward_1q_on_t3(
+def _backward_1q_on_t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -204,7 +204,7 @@ def _backward_1q_on_t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_on_t4(
+def _backward_1q_on_t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -233,63 +233,43 @@ def _backward_1q_on_t4(
     を計算します。
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
-    psi0000_r, psi0000_i, psi0001_r, psi0001_i, \
-    psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
-    psi0100_r, psi0100_i, psi0101_r, psi0101_i, \
-    psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
-    psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
-    psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-    psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t4(
-        psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
-        psi0010_r, psi0010_i, psi0011_r, psi0011_i,
-        psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
-        psi0110_r, psi0110_i, psi0111_r, psi0111_i,
-        psi1000_r, psi1000_i, psi1001_r, psi1001_i, 
-        psi1010_r, psi1010_i, psi1011_r, psi1011_i,
-        psi1100_r, psi1100_i, psi1101_r, psi1101_i, 
-        psi1110_r, psi1110_i, psi1111_r, psi1111_i,
-        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-    )
+    psi0000_r, psi0000_i, psi1000_r, psi1000_i = _apply_1q_gate(psi0000_r, psi0000_i, psi1000_r, psi1000_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0001_r, psi0001_i, psi1001_r, psi1001_i = _apply_1q_gate(psi0001_r, psi0001_i, psi1001_r, psi1001_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0010_r, psi0010_i, psi1010_r, psi1010_i = _apply_1q_gate(psi0010_r, psi0010_i, psi1010_r, psi1010_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0011_r, psi0011_i, psi1011_r, psi1011_i = _apply_1q_gate(psi0011_r, psi0011_i, psi1011_r, psi1011_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
     # grad_theta = Re(<grad_out | vec_prime>) を計算
-    grad_theta_real = _multiply_complex_numbers_real(adj0000_r, -adj0000_i, psi0000_r, psi0000_i) \
+    grad_theta_real0 = _multiply_complex_numbers_real(adj0000_r, -adj0000_i, psi0000_r, psi0000_i) \
                     + _multiply_complex_numbers_real(adj0001_r, -adj0001_i, psi0001_r, psi0001_i) \
                     + _multiply_complex_numbers_real(adj0010_r, -adj0010_i, psi0010_r, psi0010_i) \
                     + _multiply_complex_numbers_real(adj0011_r, -adj0011_i, psi0011_r, psi0011_i) \
-                    + _multiply_complex_numbers_real(adj0100_r, -adj0100_i, psi0100_r, psi0100_i) \
-                    + _multiply_complex_numbers_real(adj0101_r, -adj0101_i, psi0101_r, psi0101_i) \
-                    + _multiply_complex_numbers_real(adj0110_r, -adj0110_i, psi0110_r, psi0110_i) \
-                    + _multiply_complex_numbers_real(adj0111_r, -adj0111_i, psi0111_r, psi0111_i) \
                     + _multiply_complex_numbers_real(adj1000_r, -adj1000_i, psi1000_r, psi1000_i) \
                     + _multiply_complex_numbers_real(adj1001_r, -adj1001_i, psi1001_r, psi1001_i) \
                     + _multiply_complex_numbers_real(adj1010_r, -adj1010_i, psi1010_r, psi1010_i) \
-                    + _multiply_complex_numbers_real(adj1011_r, -adj1011_i, psi1011_r, psi1011_i) \
+                    + _multiply_complex_numbers_real(adj1011_r, -adj1011_i, psi1011_r, psi1011_i)
+    psi0100_r, psi0100_i, psi1100_r, psi1100_i = _apply_1q_gate(psi0100_r, psi0100_i, psi1100_r, psi1100_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0101_r, psi0101_i, psi1101_r, psi1101_i = _apply_1q_gate(psi0101_r, psi0101_i, psi1101_r, psi1101_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0110_r, psi0110_i, psi1110_r, psi1110_i = _apply_1q_gate(psi0110_r, psi0110_i, psi1110_r, psi1110_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    psi0111_r, psi0111_i, psi1111_r, psi1111_i = _apply_1q_gate(psi0111_r, psi0111_i, psi1111_r, psi1111_i, dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i)
+    grad_theta_real1 = _multiply_complex_numbers_real(adj0100_r, -adj0100_i, psi0100_r, psi0100_i) \
+                    + _multiply_complex_numbers_real(adj0101_r, -adj0101_i, psi0101_r, psi0101_i) \
+                    + _multiply_complex_numbers_real(adj0110_r, -adj0110_i, psi0110_r, psi0110_i) \
+                    + _multiply_complex_numbers_real(adj0111_r, -adj0111_i, psi0111_r, psi0111_i) \
                     + _multiply_complex_numbers_real(adj1100_r, -adj1100_i, psi1100_r, psi1100_i) \
                     + _multiply_complex_numbers_real(adj1101_r, -adj1101_i, psi1101_r, psi1101_i) \
                     + _multiply_complex_numbers_real(adj1110_r, -adj1110_i, psi1110_r, psi1110_i) \
                     + _multiply_complex_numbers_real(adj1111_r, -adj1111_i, psi1111_r, psi1111_i)
+    grad_theta_real = grad_theta_real0 + grad_theta_real1
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
-    adj0000_r, adj0000_i, adj0001_r, adj0001_i, \
-    adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
-    adj0100_r, adj0100_i, adj0101_r, adj0101_i, \
-    adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
-    adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
-    adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-    adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_1q_gate_on_t4(
-        adj0000_r, adj0000_i, adj0001_r, adj0001_i,
-        adj0010_r, adj0010_i, adj0011_r, adj0011_i,
-        adj0100_r, adj0100_i, adj0101_r, adj0101_i,
-        adj0110_r, adj0110_i, adj0111_r, adj0111_i,
-        adj1000_r, adj1000_i, adj1001_r, adj1001_i,
-        adj1010_r, adj1010_i, adj1011_r, adj1011_i,
-        adj1100_r, adj1100_i, adj1101_r, adj1101_i,
-        adj1110_r, adj1110_i, adj1111_r, adj1111_i,
-        U00_r, -U00_i, U10_r, -U10_i,
-        U01_r, -U01_i, U11_r, -U11_i
-    )
+    adj0000_r, adj0000_i, adj1000_r, adj1000_i = _apply_1q_gate(adj0000_r, adj0000_i, adj1000_r, adj1000_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0001_r, adj0001_i, adj1001_r, adj1001_i = _apply_1q_gate(adj0001_r, adj0001_i, adj1001_r, adj1001_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0010_r, adj0010_i, adj1010_r, adj1010_i = _apply_1q_gate(adj0010_r, adj0010_i, adj1010_r, adj1010_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0011_r, adj0011_i, adj1011_r, adj1011_i = _apply_1q_gate(adj0011_r, adj0011_i, adj1011_r, adj1011_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0100_r, adj0100_i, adj1100_r, adj1100_i = _apply_1q_gate(adj0100_r, adj0100_i, adj1100_r, adj1100_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0101_r, adj0101_i, adj1101_r, adj1101_i = _apply_1q_gate(adj0101_r, adj0101_i, adj1101_r, adj1101_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0110_r, adj0110_i, adj1110_r, adj1110_i = _apply_1q_gate(adj0110_r, adj0110_i, adj1110_r, adj1110_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    adj0111_r, adj0111_i, adj1111_r, adj1111_i = _apply_1q_gate(adj0111_r, adj0111_i, adj1111_r, adj1111_i, U00_r, -U00_i, U10_r, -U10_i, U01_r, -U01_i, U11_r, -U11_i)
+    
     return adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
            adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
            adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
@@ -297,7 +277,7 @@ def _backward_1q_on_t4(
 
 
 @triton.jit
-def _backward_1q_diag_on_t1(
+def _backward_1q_diag_on_t0_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -349,7 +329,7 @@ def _backward_1q_diag_on_t1(
 
 
 @triton.jit
-def _backward_1q_diag_on_t2(
+def _backward_1q_diag_on_t1_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -400,7 +380,7 @@ def _backward_1q_diag_on_t2(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t3(
+def _backward_1q_diag_on_t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -451,7 +431,7 @@ def _backward_1q_diag_on_t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_1q_diag_on_t4(
+def _backward_1q_diag_on_t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -485,7 +465,7 @@ def _backward_1q_diag_on_t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -523,7 +503,7 @@ def _backward_1q_diag_on_t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_1q_diag_gate_on_t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_1q_diag_gate_on_t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -541,7 +521,7 @@ def _backward_1q_diag_on_t4(
 
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t1t2(
+def _backward_2q_pauli_rotation_on_t0t1_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -617,7 +597,7 @@ def _backward_2q_pauli_rotation_on_t1t2(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t1t3(
+def _backward_2q_pauli_rotation_on_t0t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -693,7 +673,7 @@ def _backward_2q_pauli_rotation_on_t1t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t1t4(
+def _backward_2q_pauli_rotation_on_t0t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -732,7 +712,7 @@ def _backward_2q_pauli_rotation_on_t1t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -774,7 +754,7 @@ def _backward_2q_pauli_rotation_on_t1t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t1t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t0t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -794,7 +774,7 @@ def _backward_2q_pauli_rotation_on_t1t4(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t2t3(
+def _backward_2q_pauli_rotation_on_t1t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -870,7 +850,7 @@ def _backward_2q_pauli_rotation_on_t2t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t2t4(
+def _backward_2q_pauli_rotation_on_t1t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -909,7 +889,7 @@ def _backward_2q_pauli_rotation_on_t2t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -951,7 +931,7 @@ def _backward_2q_pauli_rotation_on_t2t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t2t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t1t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -971,7 +951,7 @@ def _backward_2q_pauli_rotation_on_t2t4(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_pauli_rotation_on_t3t4(
+def _backward_2q_pauli_rotation_on_t2t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1010,7 +990,7 @@ def _backward_2q_pauli_rotation_on_t3t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t3t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1052,7 +1032,7 @@ def _backward_2q_pauli_rotation_on_t3t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t3t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_pauli_rotation_on_t2t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1073,7 +1053,7 @@ def _backward_2q_pauli_rotation_on_t3t4(
 
 
 @triton.jit
-def _backward_2q_diag_on_t1t2(
+def _backward_2q_diag_on_t0t1_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1135,7 +1115,7 @@ def _backward_2q_diag_on_t1t2(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t1t3(
+def _backward_2q_diag_on_t0t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1197,7 +1177,7 @@ def _backward_2q_diag_on_t1t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t1t4(
+def _backward_2q_diag_on_t0t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1232,7 +1212,7 @@ def _backward_2q_diag_on_t1t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t0t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1271,7 +1251,7 @@ def _backward_2q_diag_on_t1t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t1t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t0t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1289,7 +1269,7 @@ def _backward_2q_diag_on_t1t4(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t2t3(
+def _backward_2q_diag_on_t1t2_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1351,7 +1331,7 @@ def _backward_2q_diag_on_t2t3(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t2t4(
+def _backward_2q_diag_on_t1t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1386,7 +1366,7 @@ def _backward_2q_diag_on_t2t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t2t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1425,7 +1405,7 @@ def _backward_2q_diag_on_t2t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t2t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t1t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1443,7 +1423,7 @@ def _backward_2q_diag_on_t2t4(
            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real
 
 @triton.jit
-def _backward_2q_diag_on_t3t4(
+def _backward_2q_diag_on_t2t3_for_4q(
     adj0000_r, adj0000_i, adj0001_r, adj0001_i,
     adj0010_r, adj0010_i, adj0011_r, adj0011_i,
     adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1478,7 +1458,7 @@ def _backward_2q_diag_on_t3t4(
     psi1000_r, psi1000_i, psi1001_r, psi1001_i, \
     psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
     psi1100_r, psi1100_i, psi1101_r, psi1101_i, \
-    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t3t4(
+    psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t2t3_for_4q(
         psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
         psi0010_r, psi0010_i, psi0011_r, psi0011_i,
         psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1517,7 +1497,7 @@ def _backward_2q_diag_on_t3t4(
     adj1000_r, adj1000_i, adj1001_r, adj1001_i, \
     adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
     adj1100_r, adj1100_i, adj1101_r, adj1101_i, \
-    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t3t4(
+    adj1110_r, adj1110_i, adj1111_r, adj1111_i  = _apply_2q_diag_on_t2t3_for_4q(
         adj0000_r, adj0000_i, adj0001_r, adj0001_i,
         adj0010_r, adj0010_i, adj0011_r, adj0011_i,
         adj0100_r, adj0100_i, adj0101_r, adj0101_i,
@@ -1569,7 +1549,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t1(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t0_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1586,7 +1566,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t1(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t0_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1605,7 +1585,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1622,7 +1602,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1641,7 +1621,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1658,7 +1638,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1677,7 +1657,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1694,7 +1674,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1716,7 +1696,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t1(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t0_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1733,7 +1713,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t1(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t0_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1751,7 +1731,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1768,7 +1748,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1786,7 +1766,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1803,7 +1783,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1821,7 +1801,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i = _apply_1q_gate_on_t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, 
                 psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, 
@@ -1838,7 +1818,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_on_t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1861,7 +1841,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t1(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t0_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -1873,7 +1853,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t1(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t0_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1890,7 +1870,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -1902,7 +1882,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1919,7 +1899,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -1931,7 +1911,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1948,7 +1928,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_1q_diag_gate_on_t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -1960,7 +1940,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_1q_diag_on_t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -1987,7 +1967,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2002,7 +1982,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2023,7 +2003,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2038,7 +2018,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2059,7 +2039,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2074,7 +2054,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2095,7 +2075,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2110,7 +2090,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2131,7 +2111,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2146,7 +2126,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2167,7 +2147,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t3t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2182,7 +2162,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t3t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2213,7 +2193,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2228,7 +2208,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2249,7 +2229,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2264,7 +2244,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2285,7 +2265,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t0t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2300,7 +2280,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2321,7 +2301,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2336,7 +2316,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2357,7 +2337,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t1t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2372,7 +2352,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2393,7 +2373,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t3t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_pauli_rotation_on_t2t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2408,7 +2388,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t3t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2436,7 +2416,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t2(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t0t1_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2449,7 +2429,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t1t2(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t0t1_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2467,7 +2447,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t0t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2480,7 +2460,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t1t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t0t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2498,7 +2478,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t0t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2511,7 +2491,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t1t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t0t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2529,7 +2509,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t2t3(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t2_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2542,7 +2522,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t2t3(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t1t2_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2560,7 +2540,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t2t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t1t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2573,7 +2553,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t2t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t1t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2591,7 +2571,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i, \
             psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i, \
             psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i, \
-            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t3t4(
+            psi1100_r, psi1100_i, psi1101_r, psi1101_i, psi1110_r, psi1110_i, psi1111_r, psi1111_i  = _apply_2q_diag_on_t2t3_for_4q(
                 psi0000_r, psi0000_i, psi0001_r, psi0001_i, psi0010_r, psi0010_i, psi0011_r, psi0011_i,
                 psi0100_r, psi0100_i, psi0101_r, psi0101_i, psi0110_r, psi0110_i, psi0111_r, psi0111_i,
                 psi1000_r, psi1000_i, psi1001_r, psi1001_i, psi1010_r, psi1010_i, psi1011_r, psi1011_i,
@@ -2604,7 +2584,7 @@ def _n_1q2q_pauli_rotation_sequence_on_4q_backward_device(
             adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i, \
             adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i, \
             adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i, \
-            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t3t4(
+            adj1100_r, adj1100_i, adj1101_r, adj1101_i, adj1110_r, adj1110_i, adj1111_r, adj1111_i, grad_theta_real = _backward_2q_diag_on_t2t3_for_4q(
                 adj0000_r, adj0000_i, adj0001_r, adj0001_i, adj0010_r, adj0010_i, adj0011_r, adj0011_i,
                 adj0100_r, adj0100_i, adj0101_r, adj0101_i, adj0110_r, adj0110_i, adj0111_r, adj0111_i,
                 adj1000_r, adj1000_i, adj1001_r, adj1001_i, adj1010_r, adj1010_i, adj1011_r, adj1011_i,
@@ -2886,8 +2866,8 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward(
 
     # block_size, warp_size = get_block_and_warp_size(n_qubits)
     # block_size, warp_size = 1024, 16
-    block_size, warp_size = 512, 8
-    # block_size, warp_size = 256, 4
+    # block_size, warp_size = 512, 8
+    block_size, warp_size = 256, 8
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
         grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
@@ -2918,501 +2898,3 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward(
     # print(f"grad theta just after backeard kernel: {output_grad_params_theta}")
     # print(f"adjoint state: {output_adj_state}")
     return output_adj_state, output_grad_params_theta
-
-
-'''
-@triton.jit
-def _fused_two_qubit_block_backward_kernel(
-    # --- Pointers to Tensors ---
-    final_state_vec_ptr, # input
-    final_adj_state_ptr, # input
-    output_adj_state_ptr, # output
-    grad_params_theta_ptr, # output
-    theta_ptr, 
-    gate_id_ptr, 
-    smaller_target_qubit_t1, 
-    mid_target_qubit_t2, 
-    larger_target_qubit_t3, 
-    batch_size, 
-    len_flattend_theta, 
-    IS_BATCHED_FLAGS, # Flag to indicate if U is batched
-    N_GATES, 
-    # --- Compile-time Constants ---
-    n_qubits: tl.constexpr,           # Total number of qubits
-    transforms_per_batch: tl.constexpr,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 2))
-    SWAP_AXIS: tl.constexpr,
-    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
-):
-    if SWAP_AXIS:
-        batch_idx = tl.program_id(axis=1) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
-        pid = tl.program_id(axis=0).to(tl.int64)
-    else:
-        batch_idx = tl.program_id(axis=0) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
-        pid = tl.program_id(axis=1).to(tl.int64)
-    
-    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
-    mask = offset < transforms_per_batch
-    
-    in_batch_idx = offset
-    idx000_in_batch = _insert_zeros_3q(in_batch_idx, smaller_target_qubit_t1, mid_target_qubit_t2, larger_target_qubit_t3)
-
-    state_vec_dim = 1 << n_qubits
-    idx000 = batch_idx * state_vec_dim + idx000_in_batch
-    idx001 = idx000 | (1 << smaller_target_qubit_t1)
-    idx010 = idx000 | (1 << mid_target_qubit_t2)
-    idx011 = idx001 | (1 << mid_target_qubit_t2)
-    idx100 = idx000 | (1 << larger_target_qubit_t3)
-    idx101 = idx100 | (1 << smaller_target_qubit_t1)
-    idx110 = idx100 | (1 << mid_target_qubit_t2)
-    idx111 = idx101 | (1 << mid_target_qubit_t2)
-
-    psi000_ptr = state_vec_ptr + 2 * idx000
-    psi001_ptr = state_vec_ptr + 2 * idx001
-    psi010_ptr = state_vec_ptr + 2 * idx010
-    psi011_ptr = state_vec_ptr + 2 * idx011
-    psi100_ptr = state_vec_ptr + 2 * idx100
-    psi101_ptr = state_vec_ptr + 2 * idx101
-    psi110_ptr = state_vec_ptr + 2 * idx110
-    psi111_ptr = state_vec_ptr + 2 * idx111
-
-    psi000_r, psi000_i = tl.load(psi000_ptr, mask=mask, other=0.0), tl.load(psi000_ptr+1, mask=mask, other=0.0)
-    psi001_r, psi001_i = tl.load(psi001_ptr, mask=mask, other=0.0), tl.load(psi001_ptr+1, mask=mask, other=0.0)
-    psi010_r, psi010_i = tl.load(psi010_ptr, mask=mask, other=0.0), tl.load(psi010_ptr+1, mask=mask, other=0.0)
-    psi011_r, psi011_i = tl.load(psi011_ptr, mask=mask, other=0.0), tl.load(psi011_ptr+1, mask=mask, other=0.0)
-    psi100_r, psi100_i = tl.load(psi100_ptr, mask=mask, other=0.0), tl.load(psi100_ptr+1, mask=mask, other=0.0)
-    psi101_r, psi101_i = tl.load(psi101_ptr, mask=mask, other=0.0), tl.load(psi101_ptr+1, mask=mask, other=0.0)
-    psi110_r, psi110_i = tl.load(psi110_ptr, mask=mask, other=0.0), tl.load(psi110_ptr+1, mask=mask, other=0.0)
-    psi111_r, psi111_i = tl.load(psi111_ptr, mask=mask, other=0.0), tl.load(psi111_ptr+1, mask=mask, other=0.0)
-
-    final_adj_state00_ptr = final_adj_state_ptr + 2* idx00
-    final_adj_state01_ptr = final_adj_state_ptr + 2* idx01
-    final_adj_state10_ptr = final_adj_state_ptr + 2* idx10
-    final_adj_state11_ptr = final_adj_state_ptr + 2* idx11
-    adj00_r, adj00_i = tl.load(final_adj_state00_ptr, mask=mask, other=0.0), tl.load(final_adj_state00_ptr + 1, mask=mask, other=0.0)
-    adj01_r, adj01_i = tl.load(final_adj_state01_ptr, mask=mask, other=0.0), tl.load(final_adj_state01_ptr + 1, mask=mask, other=0.0)
-    adj10_r, adj10_i = tl.load(final_adj_state10_ptr, mask=mask, other=0.0), tl.load(final_adj_state10_ptr + 1, mask=mask, other=0.0)
-    adj11_r, adj11_i = tl.load(final_adj_state11_ptr, mask=mask, other=0.0), tl.load(final_adj_state11_ptr + 1, mask=mask, other=0.0)
-
-    theta_offset = len_flattend_theta
-    for gate_idx in range(N_GATES-1,-1,-1):
-        is_batched = ((IS_BATCHED_FLAGS >> gate_idx) & 1) == 1
-        is_batched_int = is_batched.to(tl.int32)
-        theta_offset -= (1-is_batched_int) + is_batched_int*batch_size
-        current_theta_ptr = theta_ptr + theta_offset + is_batched_int*batch_idx
-        current_theta = tl.load(current_theta_ptr, mask=mask, other=0.0)
-        current_gate_id = tl.load(gate_id_ptr + gate_idx)
-        
-        if current_gate_id<=8:
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, \
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i, \
-            grad_theta_real = _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
-                psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
-                adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i, 
-                current_gate_id, current_theta
-            )
-        elif current_gate_id==12: # crx(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged, but are required for calculating gradients
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rx(current_theta)
-            # load  U
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi01_r, psi01_i, psi11_r, psi11_i = _apply_1q_gate(
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t2(
-                adj01_r, adj01_i, adj11_r, adj11_i,
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==13: # cry(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged
-            # Applying RY on (psi01, psi11)
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_ry(current_theta)
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi01_r, psi01_i, psi11_r, psi11_i = _apply_1q_gate(
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t2(
-                adj01_r, adj01_i, adj11_r, adj11_i,
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==14: # crz(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged, but required for calculating gradients
-            # rz on (psi01, psi11)
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rz_vec(current_theta)
-            # load  U
-            U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi01_r, psi01_i, psi11_r, psi11_i = _apply_1q_diag_gate(
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U11_r, -U11_i
-            )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c1t2(
-                adj01_r, adj01_i, adj11_r, adj11_i,
-                psi01_r, psi01_i, psi11_r, psi11_i,
-                U00_r, U00_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==15: # crx(c2,t1) where c2>t1
-            # c2t1
-            # psi00 and psi01 are unchanged, but are required for calculating gradients
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rx(current_theta)
-            # load  U
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate(
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c2t1(
-                adj10_r, adj10_i, adj11_r, adj11_i,
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==16: # cry(c2,t1) where c2>t1
-            # psi00 and psi01 are unchanged
-            # Applying Ry on (psi10, psi11)
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_ry(current_theta)
-            # load  U
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate(
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c2t1(
-                adj10_r, adj10_i, adj11_r, adj11_i,
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==17: # crz(c2,t1) where c2>t1
-            # psi00 and psi10 are unchanged, but required for calculating gradients
-            # rz on (psi10, psi11)
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rz_vec(current_theta)
-            # load  U
-            U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
-            psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_diag_gate(
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, -U00_i, U11_r, -U11_i
-            )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c2t1(
-                adj10_r, adj10_i, adj11_r, adj11_i,
-                psi10_r, psi10_i, psi11_r, psi11_i,
-                U00_r, U00_i, U11_r, U11_i,
-                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
-            )
-        elif current_gate_id==18: # cp(t1,t2)
-            # cos(t)+isin(t) => -sin(t)+icos(t)
-            c = tl.cos(current_theta)
-            s = tl.sin(current_theta)
-            # U^dagger |psi>
-            psi11_r, psi11_i = _multiply_complex_numbers(psi11_r, psi11_i, c, -s)
-            # grad_theta = Re(<grad_out | dU/dtheta |psi>)
-            # dU_dtheta_11_r, dU_dtheta_11_i = -s, c
-            tmp_psi11_r, tmp_psi11_i = _multiply_complex_numbers(-s, c, psi11_r, psi11_i)
-            grad_theta_real = _multiply_complex_numbers_real(adj11_r, -adj11_i, tmp_psi11_r, tmp_psi11_i)
-            # U^dagger |adj>
-            adj11_r, adj11_i = _multiply_complex_numbers(adj11_r, adj11_i, c, -s)
-        elif current_gate_id==100: # X(t1) where t1<t2
-            psi00_r, psi00_i, psi01_r, psi01_i = psi01_r, psi01_i, psi00_r, psi00_i
-            psi10_r, psi10_i, psi11_r, psi11_i = psi11_r, psi11_i, psi10_r, psi10_i
-            adj00_r, adj00_i, adj01_r, adj01_i = adj01_r, adj01_i, adj00_r, adj00_i
-            adj10_r, adj10_i, adj11_r, adj11_i = adj11_r, adj11_i, adj10_r, adj10_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==101: # Y(t1) where t1<t2
-            psi00_r, psi00_i, psi01_r, psi01_i = psi01_i, -psi01_r, -psi00_i, psi00_r
-            psi10_r, psi10_i, psi11_r, psi11_i = psi11_i, -psi11_r, -psi10_i, psi10_r
-            adj00_r, adj00_i, adj01_r, adj01_i = adj01_i, -adj01_r, -adj00_i, adj00_r
-            adj10_r, adj10_i, adj11_r, adj11_i = adj11_i, -adj11_r, -adj10_i, adj10_r 
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==102: # Z(t1) where t1<t2
-            psi01_r, psi01_i = -psi01_r, -psi01_i
-            psi11_r, psi11_i = -psi11_r, -psi11_i
-            adj01_r, adj01_i = -adj01_r, -adj01_i
-            adj11_r, adj11_i = -adj11_r, -adj11_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==103: # S(t1), U^dagger=S^dagger
-            psi01_r, psi01_i = psi01_i, -psi01_r
-            psi11_r, psi11_i = psi11_i, -psi11_r
-            adj01_r, adj01_i = adj01_i, -adj01_r
-            adj11_r, adj11_i = adj11_i, -adj11_r
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==104: # Sdag(t1), U^dagger=S
-            psi01_r, psi01_i = -psi01_i, psi01_r
-            psi11_r, psi11_i = -psi11_i, psi11_r
-            adj01_r, adj01_i = -adj01_i, adj01_r
-            adj11_r, adj11_i = -adj11_i, adj11_r
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==105: # T(t1), U^dagger = T^dagger 
-            INV_SQRT2 = 0.7071067811865475
-            psi01_r, psi01_i = INV_SQRT2*( psi01_r+psi01_i), INV_SQRT2*(-psi01_r+psi01_i)
-            psi11_r, psi11_i = INV_SQRT2*( psi11_r+psi11_i), INV_SQRT2*(-psi11_r+psi11_i)
-            adj01_r, adj01_i = INV_SQRT2*( adj01_r+adj01_i), INV_SQRT2*(-adj01_r+adj01_i)
-            adj11_r, adj11_i = INV_SQRT2*( adj11_r+adj11_i), INV_SQRT2*(-adj11_r+adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==106: # Tdag(t1), U^dagger = T
-            INV_SQRT2 = 0.7071067811865475
-            psi01_r, psi01_i = INV_SQRT2*(psi01_r-psi01_i), INV_SQRT2*(psi01_r+psi01_i)
-            psi11_r, psi11_i = INV_SQRT2*(psi11_r-psi11_i), INV_SQRT2*(psi11_r+psi11_i)
-            adj01_r, adj01_i = INV_SQRT2*(adj01_r-adj01_i), INV_SQRT2*(adj01_r+adj01_i)
-            adj11_r, adj11_i = INV_SQRT2*(adj11_r-adj11_i), INV_SQRT2*(adj11_r+adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==107: # H(t1) where t1<t2
-            INV_SQRT2 = 0.7071067811865475
-            psi00_r, psi01_r = INV_SQRT2*(psi00_r+psi01_r), INV_SQRT2*(psi00_r-psi01_r)
-            psi00_i, psi01_i = INV_SQRT2*(psi00_i+psi01_i), INV_SQRT2*(psi00_i-psi01_i)
-            psi10_r, psi11_r = INV_SQRT2*(psi10_r+psi11_r), INV_SQRT2*(psi10_r-psi11_r)
-            psi10_i, psi11_i = INV_SQRT2*(psi10_i+psi11_i), INV_SQRT2*(psi10_i-psi11_i)
-            adj00_r, adj01_r = INV_SQRT2*(adj00_r+adj01_r), INV_SQRT2*(adj00_r-adj01_r)
-            adj00_i, adj01_i = INV_SQRT2*(adj00_i+adj01_i), INV_SQRT2*(adj00_i-adj01_i)
-            adj10_r, adj11_r = INV_SQRT2*(adj10_r+adj11_r), INV_SQRT2*(adj10_r-adj11_r)
-            adj10_i, adj11_i = INV_SQRT2*(adj10_i+adj11_i), INV_SQRT2*(adj10_i-adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==108: # sqrtX(t1), U^dagger=sqrtXdag
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
-                psi00_r, psi00_i, psi01_r, psi01_i, 
-                psi10_r, psi10_i, psi11_r, psi11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1(
-                adj00_r, adj00_i, adj01_r, adj01_i, 
-                adj10_r, adj10_i, adj11_r, adj11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==109: # sqrtXdag(t1), U^dagger = sqrtX
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
-                psi00_r, psi00_i, psi01_r, psi01_i, 
-                psi10_r, psi10_i, psi11_r, psi11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t1(
-                adj00_r, adj00_i, adj01_r, adj01_i, 
-                adj10_r, adj10_i, adj11_r, adj11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==110: # X(t2) where t2>t1
-            psi00_r, psi00_i, psi10_r, psi10_i = psi10_r, psi10_i, psi00_r, psi00_i
-            psi01_r, psi01_i, psi11_r, psi11_i = psi11_r, psi11_i, psi01_r, psi01_i
-            adj00_r, adj00_i, adj10_r, adj10_i = adj10_r, adj10_i, adj00_r, adj00_i
-            adj01_r, adj01_i, adj11_r, adj11_i = adj11_r, adj11_i, adj01_r, adj01_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==111: # Y(t2) where t2>t1
-            psi00_r, psi00_i, psi10_r, psi10_i = psi10_i, -psi10_r, -psi00_i, psi00_r
-            psi01_r, psi01_i, psi11_r, psi11_i = psi11_i, -psi11_r, -psi01_i, psi01_r
-            adj00_r, adj00_i, adj10_r, adj10_i = adj10_i, -adj10_r, -adj00_i, adj00_r
-            adj01_r, adj01_i, adj11_r, adj11_i = adj11_i, -adj11_r, -adj01_i, adj01_r
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==112: # Z(t2) where t2
-            psi10_r, psi10_i = -psi10_r, -psi10_i
-            psi11_r, psi11_i = -psi11_r, -psi11_i
-            adj10_r, adj10_i = -adj10_r, -adj10_i
-            adj11_r, adj11_i = -adj11_r, -adj11_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==113: # S(t2), U^dagger = Sdag
-            psi10_r, psi10_i = psi10_i, -psi10_r
-            psi11_r, psi11_i = psi11_i, -psi11_r
-            adj10_r, adj10_i = adj10_i, -adj10_r
-            adj11_r, adj11_i = adj11_i, -adj11_r
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==114: # Sdag(t2), U^dagger = S
-            psi10_r, psi10_i = -psi10_i, psi10_r
-            psi11_r, psi11_i = -psi11_i, psi11_r
-            adj10_r, adj10_i = -adj10_i, adj10_r
-            adj11_r, adj11_i = -adj11_i, adj11_r
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==115: # T(t2), U^dagger=Tdag
-            INV_SQRT2 = 0.7071067811865475
-            psi10_r, psi10_i = INV_SQRT2*( psi10_r+psi10_i), INV_SQRT2*(-psi10_r+psi10_i)
-            psi11_r, psi11_i = INV_SQRT2*( psi11_r+psi11_i), INV_SQRT2*(-psi11_r+psi11_i)
-            adj10_r, adj10_i = INV_SQRT2*( adj10_r+adj10_i), INV_SQRT2*(-adj10_r+adj10_i)
-            adj11_r, adj11_i = INV_SQRT2*( adj11_r+adj11_i), INV_SQRT2*(-adj11_r+adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==116: # Tdag(t2), U^dagger=T
-            INV_SQRT2 = 0.7071067811865475
-            psi10_r, psi10_i = INV_SQRT2*(psi10_r-psi10_i), INV_SQRT2*(psi10_r+psi10_i)
-            psi11_r, psi11_i = INV_SQRT2*(psi11_r-psi11_i), INV_SQRT2*(psi11_r+psi11_i)
-            adj10_r, adj10_i = INV_SQRT2*(adj10_r-adj10_i), INV_SQRT2*(adj10_r+adj10_i)
-            adj11_r, adj11_i = INV_SQRT2*(adj11_r-adj11_i), INV_SQRT2*(adj11_r+adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==117: # H(t2)
-            INV_SQRT2 = 0.7071067811865475
-            psi00_r, psi10_r = INV_SQRT2*(psi00_r+psi10_r), INV_SQRT2*(psi00_r-psi10_r)
-            psi00_i, psi10_i = INV_SQRT2*(psi00_i+psi10_i), INV_SQRT2*(psi00_i-psi10_i)
-            psi01_r, psi11_r = INV_SQRT2*(psi01_r+psi11_r), INV_SQRT2*(psi01_r-psi11_r)
-            psi01_i, psi11_i = INV_SQRT2*(psi01_i+psi11_i), INV_SQRT2*(psi01_i-psi11_i)
-            adj00_r, adj10_r = INV_SQRT2*(adj00_r+adj10_r), INV_SQRT2*(adj00_r-adj10_r)
-            adj00_i, adj10_i = INV_SQRT2*(adj00_i+adj10_i), INV_SQRT2*(adj00_i-adj10_i)
-            adj01_r, adj11_r = INV_SQRT2*(adj01_r+adj11_r), INV_SQRT2*(adj01_r-adj11_r)
-            adj01_i, adj11_i = INV_SQRT2*(adj01_i+adj11_i), INV_SQRT2*(adj01_i-adj11_i)
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==118: # sqrtX(t2), U^dagger=sqrtXdag
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
-                psi00_r, psi00_i, psi01_r, psi01_i, 
-                psi10_r, psi10_i, psi11_r, psi11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t2(
-                adj00_r, adj00_i, adj01_r, adj01_i, 
-                adj10_r, adj10_i, adj11_r, adj11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==119: # sqrtXdag(t2), U^dagger=sqrtX
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
-                psi00_r, psi00_i, psi01_r, psi01_i, 
-                psi10_r, psi10_i, psi11_r, psi11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            adj00_r, adj00_i, adj01_r, adj01_i, adj10_r, adj10_i, adj11_r, adj11_i = _apply_1q_gate_on_t2(
-                adj00_r, adj00_i, adj01_r, adj01_i, 
-                adj10_r, adj10_i, adj11_r, adj11_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==120:# cnot(c,t) where c<t
-            # swap 01 and 11
-            psi01_r, psi01_i, psi11_r, psi11_i = psi11_r, psi11_i, psi01_r, psi01_i
-            adj01_r, adj01_i, adj11_r, adj11_i = adj11_r, adj11_i, adj01_r, adj01_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==121: # cnot(c,t) where c>t
-            # swap 10 and 11
-            psi10_r, psi10_i, psi11_r, psi11_i = psi11_r, psi11_i, psi10_r, psi10_i
-            adj10_r, adj10_i, adj11_r, adj11_i = adj11_r, adj11_i, adj10_r, adj10_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==122: # cz(c,t)
-            psi11_r, psi11_i = -psi11_r, -psi11_i
-            adj11_r, adj11_i = -adj11_r, -adj11_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        else: # if current_gate_id==123: # swap(t1,t2)
-            psi01_r, psi01_i, psi10_r, psi10_i = psi10_r, psi10_i, psi01_r, psi01_i
-            adj01_r, adj01_i, adj10_r, adj10_i = adj10_r, adj10_i, adj01_r, adj01_i
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-
-        current_grad_params_theta_ptr = grad_params_theta_ptr + gate_idx * batch_size + batch_idx
-        block_grad_theta = tl.sum(grad_theta_real, axis=0)
-        tl.atomic_add(current_grad_params_theta_ptr, block_grad_theta, mask=(tl.arange(0, BLOCK_SIZE) == 0))
-
-    out00_ptr = output_adj_state_ptr + 2 * idx00
-    out01_ptr = output_adj_state_ptr + 2 * idx01
-    out10_ptr = output_adj_state_ptr + 2 * idx10
-    out11_ptr = output_adj_state_ptr + 2 * idx11
-    tl.store(out00_ptr,     adj00_r, mask=mask)
-    tl.store(out00_ptr + 1, adj00_i, mask=mask)
-    tl.store(out01_ptr,     adj01_r, mask=mask)
-    tl.store(out01_ptr + 1, adj01_i, mask=mask)
-    tl.store(out10_ptr,     adj10_r, mask=mask)
-    tl.store(out10_ptr + 1, adj10_i, mask=mask)
-    tl.store(out11_ptr,     adj11_r, mask=mask)
-    tl.store(out11_ptr + 1, adj11_i, mask=mask)
-
-
-def get_fused_two_qubit_block_backward_triton(
-        final_state_vec: torch.Tensor, grad_output: torch.Tensor,
-        theta_list: list[torch.Tensor], 
-        gate_id_list: list[int], 
-        n_qubits: int, 
-        smaller_target_qubit: int, 
-        larger_target_qubit: int
-    ):
-    n_gates = len(gate_id_list)
-    batch_size = final_state_vec.shape[0]
-    output_grad_state_vec = torch.empty_like(grad_output)
-    transforms_per_batch = 1<<(n_qubits-2)
-
-    is_batched_flag = 0
-    for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
-            is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
-    gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
-    len_flattend_theta = len(theta_tensor)
-
-    final_state_vec_materialized = final_state_vec.resolve_conj()
-    if final_state_vec.dtype==torch.complex64:
-        dtype = torch.float32
-    elif final_state_vec.dtype==torch.complex128:
-        dtype = torch.float64
-
-    final_state_vec_fp = final_state_vec_materialized.view(dtype)
-    output_grad_state_vec_fp = output_grad_state_vec.view(dtype)
-    grad_output_fp = grad_output.contiguous().view(dtype)
-
-    output_grad_params_theta = torch.zeros( (n_gates, batch_size, ), device=final_state_vec.device, dtype=dtype)
-    output_grad_params_theta_fp = output_grad_params_theta.contiguous().view(dtype)
-
-    # Configure and launch the Triton kernel
-    # grid = lambda meta: (triton.cdiv(num_transforms, meta['BLOCK_SIZE']),)
-    block_size, warp_size = get_block_and_warp_size(n_qubits)
-    flag_swap_axis = False if n_qubits<=15 else True
-    if flag_swap_axis:
-        grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
-    else:
-        grid = lambda meta: (batch_size, triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), ) # 2d grid
-    triton_kernel = _fused_two_qubit_block_backward_kernel[grid](
-        final_state_vec_fp, # input
-        grad_output_fp, # input
-        output_grad_state_vec_fp, # output
-        output_grad_params_theta_fp, 
-        theta_tensor, 
-        gate_id_tensor, 
-        smaller_target_qubit, 
-        larger_target_qubit, 
-        batch_size, 
-        len_flattend_theta, 
-        is_batched_flag, 
-        n_gates,
-        # constants
-        n_qubits=n_qubits,           # Total number of qubits
-        transforms_per_batch=transforms_per_batch, 
-        SWAP_AXIS=flag_swap_axis,
-        BLOCK_SIZE=block_size, 
-        num_warps=warp_size,
-    )
-    # with open('triton_PTX_new_v2.ptx', 'w') as f:
-    #     print(triton_kernel.asm['ptx'], file=f)
-    return output_grad_state_vec, output_grad_params_theta
-
-'''
