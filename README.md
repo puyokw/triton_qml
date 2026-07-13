@@ -33,7 +33,7 @@ from triton_qml.simulator import FunctionalQuantumSimulator
 
 # Setup device and simulator
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-n_qubits = 3
+n_qubits = 4
 batch_size = 100
 
 # Initialize the Triton-based simulator (with memory saving mode enabled)
@@ -53,32 +53,39 @@ state_vec = simulator.apply_Rx_gate(state_vec, theta[0], target_qubit=0)
 state_vec = simulator.apply_Ry_gate(state_vec, theta[1], target_qubit=1)
 state_vec = simulator.apply_Rz_gate(state_vec, theta[2], target_qubit=2)
 
-# --- Fused CZ gate ---
-controls =[i for i in range(n_qubits)]
-targets =[(i+1) % n_qubits for i in range(n_qubits)]
-state_vec = simulator.apply_fused_cz_gate(state_vec, controls, targets)
+# applying Fused CZ gates
+# applying CZ(0,1), CZ(1,2), CZ(2,3), and CZ(3,1)
+state_vec = simulator.apply_fused_cz_gate(state_vec, [[0,1],[1,2],[2,3],[3,1]])
 
-# --- Fused single-qubit gate ---
-state_vec = simulator.apply_single_qubits_gate_sequence(state_vec, 0, ['rx', 'ry', 'rz', 'rx'], [theta[3], theta[4], theta[5], data[:,0]])
-# --- Fused 2-qubit block ---
-state_vec = simulator.apply_fused_two_qubit_block(
-    state_vec,  1, ["rx", "ry", "rz", 'ry'], [theta[6], theta[7], theta[8], data[:,1]], 
-                2, ["rx", "ry", "rz", 'rz'], [theta[9], theta[10], theta[11], data[:,2]]
+# --- Fused 1q and 2q Pauli rotation gates ---(up to 4qubit wires)
+state_vec = simulator.apply_1q2q_pauli_rotation_gate_sequence(
+    state_vec, 
+    ['rx', 'ry', 'rz', 'rxx', 'ryy', 'rzz'], 
+    [   0,    1,    2, [0,1], [2,3], [1,2]], 
+    [theta[3], theta[4], theta[5], theta[6], theta[7], theta[8]])
+
+# --- Fused gate ---(up to 4qubit wires)
+# this gate can use
+# rx, ry, rz, 
+# rxx, ryy, rzz, 
+# crx, cry, crz, cp, 
+# x, y, z, s, sdag, t, tdag, h, sqrtx, sqrtxdag, 
+# cnot(cx), cz, swap,
+# ccx
+# this function often takes longer compile time than "apply_1q2q_pauli_rotation_gate_sequence". 
+state_vec = simulator.apply_fused_gates(
+    state_vec,  
+    ["rx", "ryy", "crz", "x", "cnot",   "ccx"], 
+    [   0, [0,1], [2,3],   3,  [1,2], [3,2,1]], 
+    [theta[9], theta[10], theta[11]]  # x, cnot, and ccx do not have variational parameters
 )
 
 # fused cnot gate is also available 
-state_vec = simulator.apply_fused_cnot_gate(state_vec, controls, targets)
-
-# --- Fused 3-qubit block ---
-# you can also encode data
-state_vec = simulator.apply_fused_three_qubit_block( 
-    state_vec,  0, ["rx", "ry", "rz", "rx"], [theta[12], data[:,0], theta[13], data[:,3]], 
-                1, ["rx", "ry", "rz", "ry", "rx"], [theta[14], data[:,1], theta[15], data[:,4], data[:,5]],
-                2, ["rx", "ry", "rz"], [theta[16], data[:,2], theta[17]]
-)
+# applying CX(0,1), CX(1,2), CX(2,3), and CX(3,1)
+state_vec = simulator.apply_fused_cnot_gate(state_vec, [[0,1],[1,2],[2,3],[3,1]])
 
 # 3. Calculate Expectation Value (Loss)
-obs = "XYZ" # X_0 Y_1 Z_2
+obs = "XYZI" # X_0 Y_1 Z_2 I_3
 exp_val = simulator.calc_exp_val(state_vec, observable=obs)
 loss = exp_val.sum()
 
@@ -100,5 +107,5 @@ If you find this code useful, please consider citing our paper:
 }
 ```
 
-## 📄 License
+## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
