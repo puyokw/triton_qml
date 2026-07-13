@@ -4,6 +4,7 @@ import triton.language as tl
 from torch.autograd import Function
 from triton_qml.utils_autograd import _get_complex_dtype, get_block_and_warp_size
 from triton_qml.utils_kernel import _apply_1q_gate, _apply_1q_diag_gate, _parity_jit # _load_unitary_matrix
+from triton_qml.utils_kernel import _insert_zero
 
 @triton.jit
 def _load_unitary_matrix(
@@ -495,6 +496,139 @@ def apply_swap_triton(state_vec: torch.Tensor, n_qubits: int, target_qubit1: int
         smaller_qubit_index,
         larger_qubit_index,
         num_transforms,
+        BLOCK_SIZE=block_size, # Tunable
+        IN_PLACE=inplace, 
+        num_warps=warp_size,     # Tunable
+    )
+    return output_vec
+
+@triton.jit
+def _apply_ccx_kernel(
+    state_vec_ptr,
+    out_ptr,
+    t0, t1, t2, 
+    control_qubit1,
+    control_qubit2,
+    target_qubit,
+    n_qubits, 
+    SWAP_AXIS: tl.constexpr, 
+    BLOCK_SIZE: tl.constexpr,
+    IN_PLACE: tl.constexpr,
+):
+    if SWAP_AXIS:
+        batch_idx = tl.program_id(axis=1) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=0).to(tl.int64)
+    else:
+        batch_idx = tl.program_id(axis=0) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=1).to(tl.int64)
+    
+    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    transforms_per_batch = 1<<(n_qubits - 3)
+    mask = offset < transforms_per_batch
+
+    in_batch_idx = offset
+    in_batch_idx = _insert_zero(in_batch_idx, t0)
+    in_batch_idx = _insert_zero(in_batch_idx, t1)
+    in_batch_idx = _insert_zero(in_batch_idx, t2)
+    # idx000_in_batch = in_batch_idx
+    
+    state_vec_dim = 1 << n_qubits
+    idx000 = batch_idx * state_vec_dim + in_batch_idx
+
+    if IN_PLACE:
+        idx110 = idx000 | (1 << control_qubit1) | (1 << control_qubit2)
+        idx111 = idx110 | (1 << target_qubit)
+        psi110_ptr = state_vec_ptr + 2 * idx110
+        psi111_ptr = state_vec_ptr + 2 * idx111
+        psi110_r, psi110_i = tl.load(psi110_ptr, mask=mask, other=0.0), tl.load(psi110_ptr+1, mask=mask, other=0.0)
+        psi111_r, psi111_i = tl.load(psi111_ptr, mask=mask, other=0.0), tl.load(psi111_ptr+1, mask=mask, other=0.0)
+        tl.store(psi110_ptr,   psi111_r, mask=mask)
+        tl.store(psi110_ptr+1, psi111_i, mask=mask)
+        tl.store(psi111_ptr,   psi110_r, mask=mask)
+        tl.store(psi111_ptr+1, psi110_i, mask=mask)
+    else:
+        idx001 = idx000 | (1 << target_qubit)
+        idx010 = idx000 | (1 << control_qubit2)
+        idx011 = idx001 | (1 << control_qubit2)
+        idx100 = idx000 | (1 << control_qubit1)
+        idx101 = idx100 | (1 << target_qubit)
+        idx110 = idx100 | (1 << control_qubit2)
+        idx111 = idx101 | (1 << control_qubit2)
+
+        psi000_ptr = state_vec_ptr + 2 * idx000
+        psi001_ptr = state_vec_ptr + 2 * idx001
+        psi010_ptr = state_vec_ptr + 2 * idx010
+        psi011_ptr = state_vec_ptr + 2 * idx011
+        psi100_ptr = state_vec_ptr + 2 * idx100
+        psi101_ptr = state_vec_ptr + 2 * idx101
+        psi110_ptr = state_vec_ptr + 2 * idx110
+        psi111_ptr = state_vec_ptr + 2 * idx111
+
+        psi000_r, psi000_i = tl.load(psi000_ptr, mask=mask, other=0.0), tl.load(psi000_ptr+1, mask=mask, other=0.0)
+        psi001_r, psi001_i = tl.load(psi001_ptr, mask=mask, other=0.0), tl.load(psi001_ptr+1, mask=mask, other=0.0)
+        psi010_r, psi010_i = tl.load(psi010_ptr, mask=mask, other=0.0), tl.load(psi010_ptr+1, mask=mask, other=0.0)
+        psi011_r, psi011_i = tl.load(psi011_ptr, mask=mask, other=0.0), tl.load(psi011_ptr+1, mask=mask, other=0.0)
+        psi100_r, psi100_i = tl.load(psi100_ptr, mask=mask, other=0.0), tl.load(psi100_ptr+1, mask=mask, other=0.0)
+        psi101_r, psi101_i = tl.load(psi101_ptr, mask=mask, other=0.0), tl.load(psi101_ptr+1, mask=mask, other=0.0)
+        psi110_r, psi110_i = tl.load(psi110_ptr, mask=mask, other=0.0), tl.load(psi110_ptr+1, mask=mask, other=0.0)
+        psi111_r, psi111_i = tl.load(psi111_ptr, mask=mask, other=0.0), tl.load(psi111_ptr+1, mask=mask, other=0.0)
+
+        out000_ptr = out_ptr + 2 * idx000
+        out001_ptr = out_ptr + 2 * idx001
+        out010_ptr = out_ptr + 2 * idx010
+        out011_ptr = out_ptr + 2 * idx011
+        out100_ptr = out_ptr + 2 * idx100
+        out101_ptr = out_ptr + 2 * idx101
+        out110_ptr = out_ptr + 2 * idx110
+        out111_ptr = out_ptr + 2 * idx111
+
+        tl.store(out000_ptr,   psi000_r, mask=mask)
+        tl.store(out000_ptr+1, psi000_i, mask=mask)
+        tl.store(out001_ptr,   psi001_r, mask=mask)
+        tl.store(out001_ptr+1, psi001_i, mask=mask)
+        tl.store(out010_ptr,   psi010_r, mask=mask)
+        tl.store(out010_ptr+1, psi010_i, mask=mask)
+        tl.store(out011_ptr,   psi011_r, mask=mask)
+        tl.store(out011_ptr+1, psi011_i, mask=mask)
+        tl.store(out100_ptr,   psi100_r, mask=mask)
+        tl.store(out100_ptr+1, psi100_i, mask=mask)
+        tl.store(out101_ptr,   psi101_r, mask=mask)
+        tl.store(out101_ptr+1, psi101_i, mask=mask)
+        tl.store(out110_ptr,   psi111_r, mask=mask)
+        tl.store(out110_ptr+1, psi111_i, mask=mask)
+        tl.store(out111_ptr,   psi110_r, mask=mask)
+        tl.store(out111_ptr+1, psi110_i, mask=mask)
+
+
+def apply_ccx_triton(state_vec: torch.Tensor, control_qubit1: int, control_qubit2: int, target_qubit: int, n_qubits: int, inplace: bool = False) -> torch.Tensor:
+    batch_size = state_vec.shape[0]
+    transforms_per_batch = 1<<(n_qubits - 3)
+    output_vec = state_vec if inplace else torch.empty_like(state_vec)
+
+    state_vec_materialized = state_vec.resolve_conj()
+    if state_vec.dtype==torch.complex64:
+        state_vec_fp = state_vec_materialized.view(torch.float32)
+        output_fp = output_vec.view(torch.float32)
+    elif state_vec.dtype==torch.complex128:
+        state_vec_fp = state_vec_materialized.view(torch.float64)
+        output_fp = output_vec.view(torch.float64)
+    
+    t0, t1, t2 = sorted([control_qubit1, control_qubit2, target_qubit])
+    block_size, warp_size = get_block_and_warp_size(n_qubits)
+    flag_swap_axis = False if n_qubits<=15 else True
+    if flag_swap_axis:
+        grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
+    else:
+        grid = lambda meta: (batch_size, triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), ) # 2d grid
+    _apply_ccx_kernel[grid](
+        state_vec_fp,
+        output_fp,
+        t0, t1, t2, 
+        control_qubit1,
+        control_qubit2,
+        target_qubit,
+        n_qubits, 
+        SWAP_AXIS=flag_swap_axis,
         BLOCK_SIZE=block_size, # Tunable
         IN_PLACE=inplace, 
         num_warps=warp_size,     # Tunable

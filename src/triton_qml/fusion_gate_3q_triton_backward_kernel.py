@@ -19,9 +19,7 @@ from triton_qml.fusion_gate_3q_triton_kernel import (
     _apply_2q_diag_on_t0t1_for_3q, _apply_2q_diag_on_t1t2_for_3q, _apply_2q_diag_on_t0t2_for_3q
 )
 from triton_qml.fusion_gate_2q_triton_backward_kernel import (
-    _backward_1q_on_t0, _backward_1q_diag_on_t0, _backward_1q_on_t1, _backward_1q_diag_on_t1, 
-    _backward_controlled_1q_on_c1t0_for_2q, _backward_controlled_1q_diag_on_c1t0_for_2q, 
-    _backward_controlled_1q_on_c0t1_for_2q, _backward_controlled_1q_diag_on_c0t1_for_2q
+    _backward_controlled_1q_for_2q, _backward_controlled_1q_diag_for_2q
 )
 from triton_qml.utils_autograd import get_block_and_warp_size
 
@@ -715,12 +713,15 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
     adj110_r, adj110_i, adj111_r, adj111_i,
     current_theta, current_gate_id, local_target1_id, local_target2_id
 ):
-    if current_gate_id==0: # Rx
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0: # Rx
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else: # current_gate_id==1 Ry
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
         if local_target1_id==0: # acting on t1
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
@@ -778,73 +779,6 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
             adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2_for_3q(
                 adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i,
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-    elif current_gate_id==1: # ry on t1
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)                
-        if local_target1_id==0: # acting on t1
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t0_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        elif local_target1_id==1: # acting on t2
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t1_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        else: # elif local_target1_id==3: # acting on t3
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_1q_on_t2_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
@@ -913,16 +847,23 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
                 U00_r, U00_i, U11_r, U11_i,
                 dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
             )
-    elif current_gate_id==6: # rxx
+    elif current_gate_id<=7: # rxx, ryy
         flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
         # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+        if current_gate_id==6: # Rxx
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+        else: # current_gate_id==7: # Ryy
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
         if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
@@ -995,94 +936,6 @@ def _n_1q2q_pauli_rotation_sequence_on_3q_backward_device(
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-    elif current_gate_id==7: # ryy
-        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
-        if flag==3: # on t1t2, b011=3
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t1_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i,
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==6: # on t2t3, b110=6
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i,
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        else: # on t3t1, b101=5
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-            adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_3q(
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, 
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i,
                 U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
                 dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
                 dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
@@ -1323,9 +1176,9 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
     len_flattend_theta = len(theta_tensor)
 
@@ -1346,8 +1199,9 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(
     # stride_grad_params = output_grad_params_theta.stride(0)
 
     # block_size, warp_size = get_block_and_warp_size(n_qubits)
-    # block_size, warp_size = 1024, 16
-    block_size, warp_size = 512, 8
+    # block_size, warp_size = 1024, 16 # Number of registers used in Backward: 128, Spill loads: 12
+    block_size, warp_size = 512, 16 # Number of registers used in Backward: 104, Spill loads: 8
+    # block_size, warp_size = 512, 8 # Number of registers used in Backward: 181, Spill loads: 8
     # block_size, warp_size = 256, 8
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
@@ -1374,8 +1228,7 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward(
         BLOCK_SIZE=block_size, 
         num_warps=warp_size,
     )
-    # print(f"Number of registers used in Backward: {triton_kernel.n_regs}")
-    # print(f"Spill loads: {triton_kernel.n_spills}")
+    # print(f"Number of registers used in Backward: {triton_kernel.n_regs}, Spill loads: {triton_kernel.n_spills}")
     # with open(f'triton_PTX_{n_gates}gates_v2.ptx', 'w') as f:
     #     print(triton_kernel.asm['ptx'], file=f)
     return output_adj_state, output_grad_params_theta
@@ -1473,7 +1326,7 @@ def _fused_three_qubit_block_backward_kernel(
         current_gate_id = current_raw_gate_id & 255 # b1111 1111=bFF=255
         local_target0_id = (current_raw_gate_id >>  8) & 255
         local_target1_id = (current_raw_gate_id >> 16) & 255
-        # local_target2_id = current_raw_gate_id >> 24
+        local_target2_id = (current_raw_gate_id >> 24) & 255
 
         if current_gate_id<=8:
             psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
@@ -1486,13 +1339,16 @@ def _fused_three_qubit_block_backward_kernel(
                 adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
                 current_theta, current_gate_id, local_target0_id, local_target1_id
             )
-        elif current_gate_id==12: # crx(c1,t2) where c1<t2
+        elif current_gate_id<=13: # crx, cry
             # psi00 and psi10 are unchanged
-            # load dU/dtheta
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rx(current_theta)
-            # load  U
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+            if current_gate_id<=12: # crx
+                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
+                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_rx(current_theta)
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+            else: # current_gate_id==13: cry
+                dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
+                dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_ry(current_theta)
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
             if local_target0_id==0:
                 if local_target1_id==1: # (c,t)=(0,1)
                     # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
@@ -1501,7 +1357,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj001_r, adj001_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj001_r, adj001_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj001_r, adj001_i, adj011_r, adj011_i,
                         psi001_r, psi001_i, psi011_r, psi011_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1514,7 +1370,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                         adj101_r, adj101_i, adj111_r, adj111_i,
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1530,7 +1386,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj001_r, adj001_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj001_r, adj001_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj001_r, adj001_i, adj101_r, adj101_i,
                         psi001_r, psi001_i, psi101_r, psi101_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1543,7 +1399,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                         adj011_r, adj011_i, adj111_r, adj111_i,
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1560,7 +1416,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj010_r, adj010_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj010_r, adj010_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj010_r, adj010_i, adj011_r, adj011_i,
                         psi010_r, psi010_i, psi011_r, psi011_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1573,7 +1429,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                         adj110_r, adj110_i, adj111_r, adj111_i,
                         psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1590,7 +1446,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U01_r, -U01_i, U11_r, -U11_i
                     )
                     # 2,6
-                    adj010_r, adj010_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj010_r, adj010_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj010_r, adj010_i, adj110_r, adj110_i,
                         psi010_r, psi010_i, psi110_r, psi110_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1604,190 +1460,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U01_r, -U01_i, U11_r, -U11_i
                     )
                     # 3, 7
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj011_r, adj011_i, adj111_r, adj111_i,
-                        psi011_r, psi011_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-            else:
-                if local_target0_id==0: # (c,t)=(2,0)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi100_r, psi100_i, psi101_r, psi101_i = _apply_1q_gate(
-                    psi100_r, psi100_i, psi101_r, psi101_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj100_r, adj100_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
-                        adj100_r, adj100_i, adj101_r, adj101_i,
-                        psi100_r, psi100_i, psi101_r, psi101_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate(
-                    psi110_r, psi110_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
-                    adj110_r, adj110_i, adj111_r, adj111_i,
-                    psi110_r, psi110_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-                else: # local_target1_id==1 (c,t)=(2,1)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi100_r, psi100_i, psi110_r, psi110_i = _apply_1q_gate(
-                        psi100_r, psi100_i, psi110_r, psi110_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj100_r, adj100_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj100_r, adj100_i, adj110_r, adj110_i,
-                        psi100_r, psi100_i, psi110_r, psi110_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi101_r, psi101_i, psi111_r, psi111_i = _apply_1q_gate(
-                        psi101_r, psi101_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj101_r, adj101_i, adj111_r, adj111_i,
-                        psi101_r, psi101_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-        elif current_gate_id==13: # cry(c1,t2) where c1<t2
-            # psi00 and psi10 are unchanged
-            # Applying RY on (psi01, psi11)
-            dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i, \
-            dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i  = _calculate_dU_dtheta_ry(current_theta)
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
-            if local_target0_id==0:
-                if local_target1_id==1: # (c,t)=(0,1)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi001_r, psi001_i, psi011_r, psi011_i = _apply_1q_gate(
-                        psi001_r, psi001_i, psi011_r, psi011_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj001_r, adj001_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj001_r, adj001_i, adj011_r, adj011_i,
-                        psi001_r, psi001_i, psi011_r, psi011_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi101_r, psi101_i, psi111_r, psi111_i = _apply_1q_gate(
-                        psi101_r, psi101_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj101_r, adj101_i, adj111_r, adj111_i,
-                        psi101_r, psi101_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-                else: # local_target1_id=2, (c,t)=(0,2)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi001_r, psi001_i, psi101_r, psi101_i = _apply_1q_gate(
-                        psi001_r, psi001_i, psi101_r, psi101_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj001_r, adj001_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj001_r, adj001_i, adj101_r, adj101_i,
-                        psi001_r, psi001_i, psi101_r, psi101_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi011_r, psi011_i, psi111_r, psi111_i = _apply_1q_gate(
-                        psi011_r, psi011_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj011_r, adj011_i, adj111_r, adj111_i,
-                        psi011_r, psi011_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-            elif local_target0_id==1:
-                if local_target1_id==0: # (c,t)=(1,0)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi010_r, psi010_i, psi011_r, psi011_i = _apply_1q_gate(
-                        psi010_r, psi010_i, psi011_r, psi011_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj010_r, adj010_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
-                        adj010_r, adj010_i, adj011_r, adj011_i,
-                        psi010_r, psi010_i, psi011_r, psi011_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate(
-                        psi110_r, psi110_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
-                        adj110_r, adj110_i, adj111_r, adj111_i,
-                        psi110_r, psi110_i, psi111_r, psi111_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    grad_theta_real = grad_theta_real_0 + grad_theta_real_1
-                else: # local_target1_id==2 (c,t)=(1,2)
-                    # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-                    psi010_r, psi010_i, psi110_r, psi110_i = _apply_1q_gate(
-                        psi010_r, psi010_i, psi110_r, psi110_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj010_r, adj010_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
-                        adj010_r, adj010_i, adj110_r, adj110_i,
-                        psi010_r, psi010_i, psi110_r, psi110_i,
-                        U00_r, U00_i, U01_r, U01_i,
-                        U10_r, U10_i, U11_r, U11_i,
-                        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-                        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-                    )
-                    psi011_r, psi011_i, psi111_r, psi111_i = _apply_1q_gate(
-                        psi011_r, psi011_i, psi111_r, psi111_i,
-                        U00_r, -U00_i, U10_r, -U10_i, 
-                        U01_r, -U01_i, U11_r, -U11_i
-                    )
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c0t1_for_2q( # c0t1
+                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                         adj011_r, adj011_i, adj111_r, adj111_i,
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1804,7 +1477,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj100_r, adj100_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj100_r, adj100_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj100_r, adj100_i, adj101_r, adj101_i,
                         psi100_r, psi100_i, psi101_r, psi101_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1817,7 +1490,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                     adj110_r, adj110_i, adj111_r, adj111_i,
                     psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1833,7 +1506,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj100_r, adj100_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj100_r, adj100_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_for_2q( # c0t1
                         adj100_r, adj100_i, adj110_r, adj110_i,
                         psi100_r, psi100_i, psi110_r, psi110_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1846,7 +1519,7 @@ def _fused_three_qubit_block_backward_kernel(
                         U00_r, -U00_i, U10_r, -U10_i, 
                         U01_r, -U01_i, U11_r, -U11_i
                     )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_on_c1t0_for_2q( # c0t1
+                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_for_2q( # c0t1
                         adj101_r, adj101_i, adj111_r, adj111_i,
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, U00_i, U01_r, U01_i,
@@ -1869,7 +1542,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi001_r, psi001_i, psi011_r, psi011_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj001_r, adj001_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj001_r, adj001_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj001_r, adj001_i, adj011_r, adj011_i,
                         psi001_r, psi001_i, psi011_r, psi011_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1879,7 +1552,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj101_r, adj101_i, adj111_r, adj111_i,
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1892,7 +1565,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi001_r, psi001_i, psi101_r, psi101_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj001_r, adj001_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj001_r, adj001_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj001_r, adj001_i, adj101_r, adj101_i,
                         psi001_r, psi001_i, psi101_r, psi101_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1902,7 +1575,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj011_r, adj011_i, adj111_r, adj111_i,
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1916,7 +1589,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi010_r, psi010_i, psi011_r, psi011_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj010_r, adj010_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj010_r, adj010_i, adj011_r, adj011_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj010_r, adj010_i, adj011_r, adj011_i,
                         psi010_r, psi010_i, psi011_r, psi011_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1926,7 +1599,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj110_r, adj110_i, adj111_r, adj111_i,
                         psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1939,7 +1612,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi010_r, psi010_i, psi110_r, psi110_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj010_r, adj010_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj010_r, adj010_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj010_r, adj010_i, adj110_r, adj110_i,
                         psi010_r, psi010_i, psi110_r, psi110_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1949,7 +1622,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c0t1_for_2q( # c0t1
+                    adj011_r, adj011_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj011_r, adj011_i, adj111_r, adj111_i,
                         psi011_r, psi011_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1963,7 +1636,7 @@ def _fused_three_qubit_block_backward_kernel(
                     psi100_r, psi100_i, psi101_r, psi101_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj100_r, adj100_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj100_r, adj100_i, adj101_r, adj101_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj100_r, adj100_i, adj101_r, adj101_i,
                         psi100_r, psi100_i, psi101_r, psi101_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1973,7 +1646,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj110_r, adj110_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj110_r, adj110_i, adj111_r, adj111_i,
                         psi110_r, psi110_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1986,7 +1659,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi100_r, psi100_i, psi110_r, psi110_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj100_r, adj100_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj100_r, adj100_i, adj110_r, adj110_i, grad_theta_real_0 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj100_r, adj100_i, adj110_r, adj110_i,
                         psi100_r, psi100_i, psi110_r, psi110_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -1996,7 +1669,7 @@ def _fused_three_qubit_block_backward_kernel(
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, -U00_i, U11_r, -U11_i
                     )
-                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_on_c1t0_for_2q( # c0t1
+                    adj101_r, adj101_i, adj111_r, adj111_i, grad_theta_real_1 = _backward_controlled_1q_diag_for_2q( # c0t1
                         adj101_r, adj101_i, adj111_r, adj111_i,
                         psi101_r, psi101_i, psi111_r, psi111_i,
                         U00_r, U00_i, U11_r, U11_i,
@@ -2311,50 +1984,11 @@ def _fused_three_qubit_block_backward_kernel(
                 adj011_r, adj111_r = INV_SQRT2*(adj011_r+adj111_r), INV_SQRT2*(adj011_r-adj111_r)
                 adj011_i, adj111_i = INV_SQRT2*(adj011_i+adj111_i), INV_SQRT2*(adj011_i-adj111_i)
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==108: # sqrtX
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
-            if local_target0_id==0:
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
-                    psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t0_for_3q(
-                    adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
-                    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-            elif local_target0_id==1:
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t1_for_3q(
-                    psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t1_for_3q(
-                    adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
-                    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-            else:
-                psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
-                psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t2_for_3q(
-                    psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i,
-                    psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-                adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i, \
-                adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i = _apply_1q_gate_on_t2_for_3q(
-                    adj000_r, adj000_i, adj001_r, adj001_i, adj010_r, adj010_i, adj011_r, adj011_i,
-                    adj100_r, adj100_i, adj101_r, adj101_i, adj110_r, adj110_i, adj111_r, adj111_i, 
-                    U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i
-                )
-            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        elif current_gate_id==109: # sqrtXdag
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
+        elif current_gate_id<=109: # sqrt, sqrtXdag
+            if current_gate_id==108: # sqrt (applying sqrtXdag for backward)
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtXdag_matrix()
+            else: # current_gate_id==109: sqrtXdag (applying sqrtX for backward)
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_sqrtX_matrix()
             if local_target0_id==0:
                 psi000_r, psi000_i, psi001_r, psi001_i, psi010_r, psi010_i, psi011_r, psi011_i, \
                 psi100_r, psi100_i, psi101_r, psi101_i, psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate_on_t0_for_3q(
@@ -2449,7 +2083,7 @@ def _fused_three_qubit_block_backward_kernel(
                 adj110_r, adj110_i = -adj110_r, -adj110_i
                 adj111_r, adj111_i = -adj111_r, -adj111_i
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-        else: #if current_gate_id==123: # swap(t1,t2)
+        elif current_gate_id==123: # swap(t1,t2)
             flag = (1<<local_target0_id)|(1<<local_target1_id)
             if flag==3: # b011
                 psi001_r, psi001_i, psi010_r, psi010_i = psi010_r, psi010_i, psi001_r, psi001_i
@@ -2467,7 +2101,19 @@ def _fused_three_qubit_block_backward_kernel(
                 adj010_r, adj010_i, adj100_r, adj100_i = adj100_r, adj100_i, adj010_r, adj010_i
                 adj011_r, adj011_i, adj101_r, adj101_i = adj101_r, adj101_i, adj011_r, adj011_i
             grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
-
+        else: # if current_gate_id==130: # ccx
+            flag = (1<<local_target0_id)|(1<<local_target1_id)
+            if flag==3: # b011, swap 011 and 111
+                psi011_r, psi011_i, psi111_r, psi111_i = psi111_r, psi111_i, psi011_r, psi011_i
+                adj011_r, adj011_i, adj111_r, adj111_i = adj111_r, adj111_i, adj011_r, adj011_i
+            elif flag==5: # b101, swap 101 and 111
+                psi101_r, psi101_i, psi111_r, psi111_i = psi111_r, psi111_i, psi101_r, psi101_i
+                adj101_r, adj101_i, adj111_r, adj111_i = adj111_r, adj111_i, adj101_r, adj101_i
+            else: # b110, swap 110 and 111
+                psi110_r, psi110_i, psi111_r, psi111_i = psi111_r, psi111_i, psi110_r, psi110_i
+                adj110_r, adj110_i, adj111_r, adj111_i = adj111_r, adj111_i, adj110_r, adj110_i
+            grad_theta_real = tl.zeros_like(current_theta) # treat as a temporal variable
+                
         current_grad_params_theta_ptr = grad_params_theta_ptr + gate_idx * batch_size + batch_idx
         block_grad_theta = tl.sum(grad_theta_real, axis=0)
         tl.atomic_add(current_grad_params_theta_ptr, block_grad_theta, mask=(tl.arange(0, BLOCK_SIZE) == 0))
@@ -2515,9 +2161,9 @@ def get_fused_three_qubit_block_backward_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
     len_flattend_theta = len(theta_tensor)
 
@@ -2540,12 +2186,14 @@ def get_fused_three_qubit_block_backward_triton(
     # block_size, warp_size = get_block_and_warp_size(n_qubits)
     # block_size, warp_size = 1024, 16
     # block_size, warp_size = 512, 32 # Number of registers used in Backward: 64, Spill loads: 186
-    block_size, warp_size = 512, 16 # Number of registers used in Backward: 128, Spill loads: 48
+    # block_size, warp_size = 512, 16 # Number of registers used in Backward: 128, Spill loads: 48
     # block_size, warp_size = 512, 8 # Number of registers used in Backward: 255, Spill loads: 54
     # block_size, warp_size = 256, 32 # Number of registers used in Backward: 64, Spill loads: 186
     # block_size, warp_size = 256, 16 # Number of registers used in Backward: 128, Spill loads: 48
     # block_size, warp_size = 128, 32 # Number of registers used in Backward: 64, Spill loads: 186
     # block_size, warp_size = 128, 16 # Number of registers used in Backward: 128, Spill loads: 48
+    # float32(complex64)
+    block_size, warp_size = 512, 16 # Number of registers used in Backward: 128, Spill loads: 8
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
         grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid

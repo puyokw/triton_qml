@@ -178,9 +178,9 @@ def _backward_1q_diag_on_t1(
 
 
 @triton.jit
-def _backward_controlled_1q_on_c1t0_for_2q(
-    grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
-    psi_10_r, psi_10_i, psi_11_r, psi_11_i,
+def _backward_controlled_1q_for_2q(
+    adj0_r, adj0_i, adj1_r, adj1_i,
+    psi0_r, psi0_i, psi1_r, psi1_i,
     U_00_r, U_00_i, U_01_r, U_01_i,
     U_10_r, U_10_i, U_11_r, U_11_i,
     dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
@@ -193,29 +193,29 @@ def _backward_controlled_1q_on_c1t0_for_2q(
     を計算します。
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
-    psi_10_r, psi_10_i, psi_11_r, psi_11_i = _apply_1q_gate(
-        psi_10_r, psi_10_i, psi_11_r, psi_11_i,
+    psi0_r, psi0_i, psi1_r, psi1_i = _apply_1q_gate(
+        psi0_r, psi0_i, psi1_r, psi1_i,
         dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
         dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
     )
 
     # grad_theta = Re(<grad_out | vec_prime>) を計算
-    grad_theta_real = _multiply_complex_numbers_real(grad_out_10_r, -grad_out_10_i, psi_10_r, psi_10_i) \
-                    + _multiply_complex_numbers_real(grad_out_11_r, -grad_out_11_i, psi_11_r, psi_11_i)
+    grad_theta_real = _multiply_complex_numbers_real(adj0_r, -adj0_i, psi0_r, psi0_i) \
+                    + _multiply_complex_numbers_real(adj1_r, -adj1_i, psi1_r, psi1_i)
 
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
-    grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i = _apply_1q_gate(
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
+    adj0_r, adj0_i, adj1_r, adj1_i = _apply_1q_gate(
+        adj0_r, adj0_i, adj1_r, adj1_i,
         U_00_r, -U_00_i, U_10_r, -U_10_i,
         U_01_r, -U_01_i, U_11_r, -U_11_i
     )    
-    return grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
+    return adj0_r, adj0_i, adj1_r, adj1_i, grad_theta_real
 
 @triton.jit
-def _backward_controlled_1q_diag_on_c1t0_for_2q(
-    grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
-    psi_10_r, psi_10_i, psi_11_r, psi_11_i,
+def _backward_controlled_1q_diag_for_2q(
+    adj0_r, adj0_i, adj1_r, adj1_i,
+    psi0_r, psi0_i, psi1_r, psi1_i,
     U_00_real, U_00_imag, U_11_real, U_11_imag,
     dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
 ):
@@ -226,87 +226,20 @@ def _backward_controlled_1q_diag_on_c1t0_for_2q(
     を計算します。
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
-    psi_10_r, psi_10_i, psi_11_r, psi_11_i = _apply_1q_diag_gate(
-        psi_10_r, psi_10_i, psi_11_r, psi_11_i,
+    psi0_r, psi0_i, psi1_r, psi1_i = _apply_1q_diag_gate(
+        psi0_r, psi0_i, psi1_r, psi1_i,
         dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
     )
     # grad_theta = Re(<grad_out | vec_prime>) を計算
-    grad_theta_real = _multiply_complex_numbers_real(grad_out_10_r, -grad_out_10_i, psi_10_r, psi_10_i) \
-                    + _multiply_complex_numbers_real(grad_out_11_r, -grad_out_11_i, psi_11_r, psi_11_i)
+    grad_theta_real = _multiply_complex_numbers_real(adj0_r, -adj0_i, psi0_r, psi0_i) \
+                    + _multiply_complex_numbers_real(adj1_r, -adj1_i, psi1_r, psi1_i)
 
     # |grad_in> = CU^dagger |grad_out> を計算
-    grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i = _apply_1q_diag_gate(
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i,
+    adj0_r, adj0_i, adj1_r, adj1_i = _apply_1q_diag_gate(
+    adj0_r, adj0_i, adj1_r, adj1_i,
         U_00_real, -U_00_imag, U_11_real, -U_11_imag
     )
-    return grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real
-
-@triton.jit
-def _backward_controlled_1q_on_c0t1_for_2q(
-    grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i,
-    psi_01_r, psi_01_i, psi_11_r, psi_11_i,
-    U_00_r, U_00_i, U_01_r, U_01_i,
-    U_10_r, U_10_i, U_11_r, U_11_i,
-    dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-    dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-):
-    """
-    backward calculation of a single qubit gate acting on the larget target qubit
-    1. grad_theta = Re(<grad_out | dU/dtheta | psi_in>)
-    2. |grad_in> = U^dagger |grad_out>
-    を計算
-    """
-    # |vec_prime> = dU/dtheta |psi_in> を計算
-    psi_01_r, psi_01_i, psi_11_r, psi_11_i = _apply_1q_gate(
-        psi_01_r, psi_01_i, psi_11_r, psi_11_i,
-        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_01_r, dU_dtheta_01_i,
-        dU_dtheta_10_r, dU_dtheta_10_i, dU_dtheta_11_r, dU_dtheta_11_i
-    )
-
-    # grad_theta = Re(<grad_out | vec_prime>) を計算
-    grad_theta_real = _multiply_complex_numbers_real(grad_out_01_r, -grad_out_01_i, psi_01_r, psi_01_i) \
-                    + _multiply_complex_numbers_real(grad_out_11_r, -grad_out_11_i, psi_11_r, psi_11_i)
-
-    # |grad_in> = U^dagger |grad_out> を計算
-    # U^dagger は U の転置共役 (U_ij -> U_ji*)
-    grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i = _apply_1q_gate(
-        grad_out_01_r, grad_out_01_i,grad_out_11_r, grad_out_11_i,
-        U_00_r, -U_00_i, U_10_r, -U_10_i,
-        U_01_r, -U_01_i, U_11_r, -U_11_i
-    )
-    return grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i, grad_theta_real
-
-@triton.jit
-def _backward_controlled_1q_diag_on_c0t1_for_2q(
-    grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i,
-    psi_01_r, psi_01_i, psi_11_r, psi_11_i,
-    U_00_real, U_00_imag, U_11_real, U_11_imag,
-    dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
-):
-    """
-    1ゲート分の逆伝播計算を実行します。especially for diagonal gate
-    1. grad_theta = Re(<grad_out | dU/dtheta | psi_in>)
-    2. |grad_in> = U^dagger |grad_out>
-    を計算します。
-    """
-    # |vec_prime> = dU/dtheta |psi_in> を計算
-    psi_01_r, psi_01_i, psi_11_r, psi_11_i = _apply_1q_diag_gate(
-        psi_01_r, psi_01_i, psi_11_r, psi_11_i,
-        dU_dtheta_00_r, dU_dtheta_00_i, dU_dtheta_11_r, dU_dtheta_11_i
-    )
-
-    # grad_theta = Re(<grad_out | vec_prime>) を計算
-    grad_theta_real = _multiply_complex_numbers_real(grad_out_01_r, -grad_out_01_i, psi_01_r, psi_01_i) \
-                    + _multiply_complex_numbers_real(grad_out_11_r, -grad_out_11_i, psi_11_r, psi_11_i)
-
-    # |grad_in> = U^dagger |grad_out> を計算
-    # U^dagger は U の転置共役 (U_ij -> U_ji*)
-    grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i = _apply_1q_diag_gate(
-        grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i,
-        U_00_real, -U_00_imag, U_11_real, -U_11_imag
-    )
-    return grad_out_01_r, grad_out_01_i, grad_out_11_r, grad_out_11_i, grad_theta_real
-
+    return adj0_r, adj0_i, adj1_r, adj1_i, grad_theta_real
 
 @triton.jit
 def _backward_2q_pauli_rotation(
@@ -742,9 +675,9 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
     len_flattend_theta = len(theta_tensor)
 
@@ -918,7 +851,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c0t1_for_2q(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -938,7 +871,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c0t1_for_2q(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -958,7 +891,7 @@ def _fused_two_qubit_block_backward_kernel(
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, -U00_i, U11_r, -U11_i
             )
-            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c0t1_for_2q(
+            adj01_r, adj01_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_for_2q(
                 adj01_r, adj01_i, adj11_r, adj11_i,
                 psi01_r, psi01_i, psi11_r, psi11_i,
                 U00_r, U00_i, U11_r, U11_i,
@@ -978,7 +911,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t0_for_2q(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -1000,7 +933,7 @@ def _fused_two_qubit_block_backward_kernel(
                 U00_r, -U00_i, U10_r, -U10_i, 
                 U01_r, -U01_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_on_c1t0_for_2q(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U01_r, U01_i,
@@ -1019,7 +952,7 @@ def _fused_two_qubit_block_backward_kernel(
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, -U00_i, U11_r, -U11_i
             )
-            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_on_c1t0_for_2q(
+            adj10_r, adj10_i, adj11_r, adj11_i, grad_theta_real = _backward_controlled_1q_diag_for_2q(
                 adj10_r, adj10_i, adj11_r, adj11_i,
                 psi10_r, psi10_i, psi11_r, psi11_i,
                 U00_r, U00_i, U11_r, U11_i,
@@ -1259,9 +1192,9 @@ def get_fused_two_qubit_block_backward_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
     len_flattend_theta = len(theta_tensor)
 

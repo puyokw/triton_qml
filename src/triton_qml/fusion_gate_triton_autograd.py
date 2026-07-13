@@ -21,18 +21,16 @@ from triton_qml.fusion_gate_2q_triton_kernel import functional_apply_n_1q2q_paul
 from triton_qml.fusion_gate_2q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward, get_fused_two_qubit_block_backward_triton
 from triton_qml.fusion_gate_3q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton, functional_apply_fused_three_qubit_block_triton
 from triton_qml.fusion_gate_3q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_3q_backward, get_fused_three_qubit_block_backward_triton
-from triton_qml.fusion_gate_4q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton
-from triton_qml.fusion_gate_4q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward
+from triton_qml.fusion_gate_4q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_4q_triton, functional_apply_fused_four_qubit_block_triton
+from triton_qml.fusion_gate_4q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_4q_backward, get_fused_four_qubit_block_backward_triton
 from triton_qml.fusion_gate_5q_triton_kernel import functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton
 from triton_qml.fusion_gate_5q_triton_backward_kernel import get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward
 
 class FusedCZLayerAutograd(Function):
     @staticmethod
-    def forward(ctx, state_vec, control_list, target_list, n_qubits):
-        #ctx.control_list = control_list
-        #ctx.target_list = target_list
+    def forward(ctx, state_vec, control_target_list, n_qubits):
         ctx.n_qubits = n_qubits
-        cz_masks = [(1 << c) | (1 << t) for c, t in zip(control_list, target_list)]
+        cz_masks = [(1 << list_i[0]) | (1 << list_i[1]) for list_i in control_target_list]
         cz_masks_tensor = torch.tensor(cz_masks, dtype=torch.int64, device=state_vec.device)
         ctx.save_for_backward(cz_masks_tensor)
         return apply_fused_cz_triton(state_vec, cz_masks_tensor, n_qubits)
@@ -47,7 +45,7 @@ class FusedCZLayerAutograd(Function):
             cz_masks_tensor,
             n_qubits
         )
-        return grad_state_vec, None, None, None
+        return grad_state_vec, None, None
 
 class FusedCNOTLayerAutograd(Function):
     @staticmethod
@@ -312,5 +310,45 @@ class FusedThreeQubitBlockAutograd(Function):
                                                                                 n_qubits, smaller_target_qubit, mid_target_qubit, larger_target_qubit)
         return (
             current_grad, None, None, None, None, None, None, *grad_params
+        )
+
+class FusedFourQubitBlockAutograd(Function):
+    @staticmethod
+    def forward(ctx, state_vec: Tensor, 
+                raw_gate_id_list: list[int], 
+                t0: int, t1: int, t2: int, t3: int, 
+                n_qubits: int, 
+                memory_save_mode: bool, 
+                *gate_params: Tensor):
+        ctx.n_qubits = n_qubits
+        ctx.t0 = t0
+        ctx.t1 = t1
+        ctx.t2 = t2
+        ctx.t3 = t3
+        ctx.raw_gate_id_list = raw_gate_id_list
+        theta_list = [t for t in gate_params]
+        
+        final_state_vec = functional_apply_fused_four_qubit_block_triton(state_vec, theta_list, raw_gate_id_list, n_qubits, t0, t1, t2, t3, in_place=False)
+        save_state_for_backward(ctx, final_state_vec, *gate_params, memory_save_mode=memory_save_mode) # 保存する時も順序を保証
+        return final_state_vec
+
+    @staticmethod
+    def backward(ctx, grad_output: Tensor):
+        saved_tensors = load_state_from_backward(ctx)
+        final_state_vec = saved_tensors[0]
+        gate_params = saved_tensors[1:]
+        
+        n_qubits = ctx.n_qubits
+        raw_gate_id_list = ctx.raw_gate_id_list
+        t0 = ctx.t0
+        t1 = ctx.t1
+        t2 = ctx.t2
+        t3 = ctx.t3
+        theta_list = [t for t in gate_params]
+
+        current_grad, grad_params = get_fused_four_qubit_block_backward_triton(final_state_vec, grad_output, theta_list, raw_gate_id_list, 
+                                                                                n_qubits, t0, t1, t2, t3)
+        return (
+            current_grad, None, None, None, None, None, None, None, *grad_params
         )
 

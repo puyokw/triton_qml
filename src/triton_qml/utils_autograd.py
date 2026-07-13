@@ -9,7 +9,8 @@ GATE_BASE_ID = {
     'crx': 12, 'cry': 13, 'crz': 14, 'cp': 18, 
     'x': 100, 'y': 101, 'z': 102, 's': 103, 'sdag': 104, 
     't': 105, 'tdag': 106, 'h': 107, 'sqrtx': 108, 'sqrtxdag': 109, 
-    'cnot': 120, 'cz': 122, 'swap': 123
+    'cnot': 120, 'cx': 120, 'cz': 122, 'swap': 123,
+    'ccx': 130
 }
 
 def compile_gate_sequence(gate_names_list, control_and_target_qubit_list, gate_params, sorted_fused_qubit_indices, dtype, device):

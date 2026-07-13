@@ -294,8 +294,11 @@ def _apply_n_1q2q_pauli_rotation_on_3q_device(
     psi110_r, psi110_i, psi111_r, psi111_i,
     theta, current_gate_id, local_target1_id, local_target2_id
 ):
-    if current_gate_id==0: # Rx 
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+    if current_gate_id<=1: # Rx 
+        if current_gate_id==0:
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+        else: # current_gate_id==1: Ry
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
         if local_target1_id==0: # acting on t1
             psi000_r, psi000_i, psi001_r, psi001_i, \
             psi010_r, psi010_i, psi011_r, psi011_i, \
@@ -321,44 +324,6 @@ def _apply_n_1q2q_pauli_rotation_on_3q_device(
                 U10_r, U10_i, U11_r, U11_i
             )
         else: # if local_target_id==0: # acting on t3
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_gate_on_t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-    elif current_gate_id==1: # Ry
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
-        if local_target1_id==0: # acting on t1
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_gate_on_t0_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        elif local_target1_id==1: # acting on t2
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_1q_gate_on_t1_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        else: # if local_target_id==2: # acting on t3
             psi000_r, psi000_i, psi001_r, psi001_i, \
             psi010_r, psi010_i, psi011_r, psi011_i, \
             psi100_r, psi100_i, psi101_r, psi101_i, \
@@ -405,56 +370,14 @@ def _apply_n_1q2q_pauli_rotation_on_3q_device(
                 psi110_r, psi110_i, psi111_r, psi111_i,
                 U00_r, U00_i, U11_r, U11_i
         )
-    elif current_gate_id==6: # rxx
+    elif current_gate_id<=7: # rxx, ryy
         flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
-        if flag==3: # on t1t2, b011=3
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t1_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==6: # on t2t3, b110=6
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t1t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        else: # on t3t1, b101=5
-            psi000_r, psi000_i, psi001_r, psi001_i, \
-            psi010_r, psi010_i, psi011_r, psi011_i, \
-            psi100_r, psi100_i, psi101_r, psi101_i, \
-            psi110_r, psi110_i, psi111_r, psi111_i  = _apply_2q_pauli_rotation_on_t0t2_for_3q(
-                psi000_r, psi000_i, psi001_r, psi001_i, 
-                psi010_r, psi010_i, psi011_r, psi011_i,
-                psi100_r, psi100_i, psi101_r, psi101_i, 
-                psi110_r, psi110_i, psi111_r, psi111_i,
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-    elif current_gate_id==7: # ryy
-        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
+        if current_gate_id==6: # rxx
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
+        else: # current_gate_id==7: ryy
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
         if flag==3: # on t1t2, b011=3
             psi000_r, psi000_i, psi001_r, psi001_i, \
             psi010_r, psi010_i, psi011_r, psi011_i, \
@@ -669,9 +592,9 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     raw_gate_id_tensor = torch.tensor(raw_gate_id_list, device=state_vec.device, dtype=torch.int32).contiguous()
 
     state_vec_materialized = state_vec.resolve_conj()
@@ -683,8 +606,10 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton(
         output_fp = output_vec.view(torch.float64)
     
     # block_size, warp_size = get_block_and_warp_size(n_qubits)
-    # block_size, warp_size = 1024, 16
-    block_size, warp_size = 512, 8
+    block_size, warp_size = 1024, 16 # Number of registers used in Forward: 110, Spill loads: 8
+    # block_size, warp_size = 1024, 8 # Number of registers used in Forward: 210, Spill loads: 8
+    # block_size, warp_size = 512, 16 # Number of registers used in Forward: 58, Spill loads: 8
+    # block_size, warp_size = 512, 8 # Number of registers used in Forward: 110, Spill loads: 8
     # block_size, warp_size = 256, 4
 
     flag_swap_axis = False if n_qubits<=15 else True
@@ -710,8 +635,7 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_3q_triton(
         IN_PLACE=in_place,
         num_warps=warp_size,
     )
-    # print(f"Number of registers used in Foward: {triton_kernel.n_regs}")
-    # print(f"Spill loads: {triton_kernel.n_spills}")
+    # print(f"Number of registers used in Forward: {triton_kernel.n_regs}, Spill loads: {triton_kernel.n_spills}")
     return output_vec
 
 
@@ -802,32 +726,11 @@ def _apply_fused_three_qubit_block_kernel(
                 psi110_r, psi110_i, psi111_r, psi111_i,
                 current_theta, current_gate_id, local_target0_id, local_target1_id
             )
-        elif current_gate_id==12: # crx(c1,t2) where c1<t2
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-            # 冗長にまず組む
-            if local_target0_id==0: # control is t0
-                if local_target1_id==1: # target is t1
-                    psi001_r, psi001_i, psi011_r, psi011_i = _apply_1q_gate( psi001_r, psi001_i, psi011_r, psi011_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi101_r, psi101_i, psi111_r, psi111_i = _apply_1q_gate( psi101_r, psi101_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                else: # target is t2
-                    psi001_r, psi001_i, psi101_r, psi101_i = _apply_1q_gate(psi001_r, psi001_i, psi101_r, psi101_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi011_r, psi011_i, psi111_r, psi111_i = _apply_1q_gate(psi011_r, psi011_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-            elif local_target0_id==1: # control is t1
-                if local_target1_id==0: # target is t0
-                    psi010_r, psi010_i, psi011_r, psi011_i = _apply_1q_gate( psi010_r, psi010_i, psi011_r, psi011_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate( psi110_r, psi110_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                else: # target is t2
-                    psi010_r, psi010_i, psi110_r, psi110_i = _apply_1q_gate(psi010_r, psi010_i, psi110_r, psi110_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi011_r, psi011_i, psi111_r, psi111_i = _apply_1q_gate(psi011_r, psi011_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-            else: # control is t2
-                if local_target0_id==0: # target is t0
-                    psi100_r, psi100_i, psi101_r, psi101_i = _apply_1q_gate( psi100_r, psi100_i, psi101_r, psi101_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi110_r, psi110_i, psi111_r, psi111_i = _apply_1q_gate( psi110_r, psi110_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                else: # target is t1
-                    psi100_r, psi100_i, psi110_r, psi110_i = _apply_1q_gate(psi100_r, psi100_i, psi110_r, psi110_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-                    psi101_r, psi101_i, psi111_r, psi111_i = _apply_1q_gate(psi101_r, psi101_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-        elif current_gate_id==13: # cry(c1,t2) where c1<t2
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
+        elif current_gate_id<=13: # crx(c1,t2) where c1<t2
+            if current_gate_id==12: # crx
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+            else: # current_gate_id==13: # cry
+                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
             # 冗長にまず組む
             if local_target0_id==0: # control is t0
                 if local_target1_id==1: # target is t1
@@ -850,7 +753,7 @@ def _apply_fused_three_qubit_block_kernel(
                 else: # target is t1
                     psi100_r, psi100_i, psi110_r, psi110_i = _apply_1q_gate(psi100_r, psi100_i, psi110_r, psi110_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
                     psi101_r, psi101_i, psi111_r, psi111_i = _apply_1q_gate(psi101_r, psi101_i, psi111_r, psi111_i, U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i)
-        elif current_gate_id==14: # crz(c1,t2) where c1<t2
+        elif current_gate_id==14: # crz(c1,t2)
             U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
             # 冗長にまず組む
             if local_target0_id==0: # control is t0
@@ -1107,7 +1010,7 @@ def _apply_fused_three_qubit_block_kernel(
             else: # b110
                 psi110_r, psi110_i = -psi110_r, -psi110_i
                 psi111_r, psi111_i = -psi111_r, -psi111_i
-        else: #if current_gate_id==123: # swap(t1,t2)
+        elif current_gate_id==123: # swap(t1,t2)
             flag = (1<<local_target0_id)|(1<<local_target1_id)
             if flag==3: # b011
                 psi001_r, psi001_i, psi010_r, psi010_i = psi010_r, psi010_i, psi001_r, psi001_i
@@ -1118,6 +1021,14 @@ def _apply_fused_three_qubit_block_kernel(
             else: # b110
                 psi010_r, psi010_i, psi100_r, psi100_i = psi100_r, psi100_i, psi010_r, psi010_i
                 psi011_r, psi011_i, psi101_r, psi101_i = psi101_r, psi101_i, psi011_r, psi011_i
+        else: # if current_gate_id==130: # ccx
+            flag = (1<<local_target0_id)|(1<<local_target1_id)
+            if flag==3: # b011, swap 011 and 111
+                psi011_r, psi011_i, psi111_r, psi111_i = psi111_r, psi111_i, psi011_r, psi011_i
+            elif flag==5: # b101, swap 101 and 111
+                psi101_r, psi101_i, psi111_r, psi111_i = psi111_r, psi111_i, psi101_r, psi101_i
+            else: # b110, swap 110 and 111
+                psi110_r, psi110_i, psi111_r, psi111_i = psi111_r, psi111_i, psi110_r, psi110_i
     
     if IN_PLACE:
         out_ptr = state_vec_ptr
@@ -1167,9 +1078,9 @@ def functional_apply_fused_three_qubit_block_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     raw_gate_id_tensor = torch.tensor(raw_gate_id_list, device=state_vec.device, dtype=torch.int32).contiguous()
 
     state_vec_materialized = state_vec.resolve_conj()
@@ -1184,10 +1095,11 @@ def functional_apply_fused_three_qubit_block_triton(
     # block_size, warp_size = get_block_and_warp_size(n_qubits)
     # block_size, warp_size = 1024, 8 # Number of registers used in Forward: 255, Spill loads: 100
     # block_size, warp_size = 512, 16 # Number of registers used in Forward: 104, Spill loads: 12
-    block_size, warp_size = 512, 8 # Number of registers used in Forward: 182, Spill loads: 12
+    # block_size, warp_size = 512, 8 # Number of registers used in Forward: 182, Spill loads: 12
     # block_size, warp_size = 256, 16 # Number of registers used in Forward: 108, Spill loads: 12
     # block_size, warp_size = 256, 8 # Number of registers used in Forward: 104, Spill loads: 12
-
+    # float32(complex64)
+    block_size, warp_size = 1024, 16 # Number of registers used in Forward: 110, Spill loads: 8
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
         grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
