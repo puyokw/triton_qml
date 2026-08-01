@@ -51,9 +51,7 @@ def run_benchmark(n_qubits, n_fusion_gates, implementation_func, implementation_
             for target in range(n_qubits):
                 implementation_func(state_vec, grad_output, U_list, dU_list, n_qubits, target)
 
-    # 時間測定
-    quantiles = [0.5, 0.2, 0.8]
-    ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, quantiles=quantiles, rep=1000)
+    ms = triton.testing.do_bench(func_to_run, rep=1000, return_mode="median")
 
     # メモリ測定
     torch.cuda.reset_peak_memory_stats(device)

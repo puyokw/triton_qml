@@ -53,8 +53,8 @@ class TritonFusedCircuit(torch.nn.Module):
     def forward(self, state_vec):
         pattern = ["rx", "ry", "rz"]
         for i in range(n_qubits):
-            state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                state_vec, i, [pattern[j%3] for j in range(self.n_fusion_gates)], [self.theta[j] for j in range(self.n_fusion_gates)])
+            state_vec = self.triton_sim.apply_single_qubit_gate_sequence(
+                state_vec, [pattern[j%3] for j in range(self.n_fusion_gates)], i, [self.theta[j] for j in range(self.n_fusion_gates)])
         return state_vec
     
 
@@ -84,9 +84,7 @@ def run_full_step_benchmark(n_qubits, model_class, n_fusion_gates, flag_memory_s
         with torch.no_grad():
             output_state = model(initial_state)
     
-    # 時間測定
-    quantiles = [0.5, 0.2, 0.8]
-    ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, quantiles=quantiles, rep=1000)
+    ms = triton.testing.do_bench(func_to_run, rep=1000, return_mode="median")
 
     # メモリ測定
     torch.cuda.reset_peak_memory_stats(device)

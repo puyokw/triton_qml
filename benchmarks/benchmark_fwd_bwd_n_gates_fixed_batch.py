@@ -58,8 +58,8 @@ class TritonFusedCircuit(torch.nn.Module):
     def forward(self, state_vec):
         pattern = ["rx", "ry", "rz"]
         for i in range(n_qubits):
-            state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                state_vec, i, [pattern[j%3] for j in range(self.n_fusion_gates)], [self.theta[j] for j in range(self.n_fusion_gates)])
+            state_vec = self.triton_sim.apply_single_qubit_gate_sequence(
+                state_vec, [pattern[j%3] for j in range(self.n_fusion_gates)], i, [self.theta[j] for j in range(self.n_fusion_gates)])
         exp_val = self.triton_sim.calc_exp_val(state_vec, self.obs)
         return exp_val
 
@@ -91,9 +91,7 @@ def run_full_step_benchmark(n_qubits, model_class, n_fusion_gates, observable, f
         # (output_state.abs()**2).sum().backward()
         output_state.sum().backward()
     
-    # 時間測定
-    quantiles = [0.5, 0.2, 0.8]
-    ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, quantiles=quantiles, rep=1000)
+    ms = triton.testing.do_bench(func_to_run, rep=1000, return_mode="median")
 
     # メモリ測定
     torch.cuda.reset_peak_memory_stats(device)
@@ -128,7 +126,7 @@ for n_qubits in n_qubits_list:
             flag_memory_save = True if name=="Triton Fused(mem save)" else False
             if torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 5070'  and flag_memory_save==False:
                 continue
-            if torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 4090' and name=='PyTorch Native':
+            if name=='PyTorch Native' and torch.cuda.get_device_name('cuda:0')=='NVIDIA GeForce RTX 4090':
                 continue
             if n_fusion>5 and torch.cuda.get_device_name('cuda:0')=='NVIDIA GH200 120GB' and name=='PyTorch Native':
                 continue

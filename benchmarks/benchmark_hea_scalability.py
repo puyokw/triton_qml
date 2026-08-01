@@ -31,28 +31,47 @@ class TritonFusedCircuit(torch.nn.Module):
             memory_save_mode=flag_memory_save
         )
         self.max_depth = max_depth
-        self.block_size = block_size
+        self.block_size = block_size # the number of HEA included in a checkpoint
         self.theta = torch.nn.Parameter(torch.randn(3*n_qubits*max_depth))
         # self.n_fusion_gates = n_fusion_gates
         
     def forward(self, state_vec):
         def hea_block(state_vec, s_idx):
-            for j in range(self.block_size):
-                for i in range(n_qubits//3):
-                    state_vec = self.triton_sim.apply_fused_three_qubit_block(
-                        state_vec,  3*i,   ["rx", "ry", "rz"], [self.theta[9*i+0+j*3*n_qubits+s_idx], self.theta[9*i+1+j*3*n_qubits+s_idx], self.theta[9*i+2+j*3*n_qubits+s_idx]], 
-                                    3*i+1, ["rx", "ry", "rz"], [self.theta[9*i+3+j*3*n_qubits+s_idx], self.theta[9*i+4+j*3*n_qubits+s_idx], self.theta[9*i+5+j*3*n_qubits+s_idx]],
-                                    3*i+2, ["rx", "ry", "rz"], [self.theta[9*i+6+j*3*n_qubits+s_idx], self.theta[9*i+7+j*3*n_qubits+s_idx], self.theta[9*i+8+j*3*n_qubits+s_idx]]
+            n_fused_block = 4
+            gate_set = ["rx","ry","rz"]
+            for b in range(self.block_size):
+                for i in range(n_qubits//n_fused_block):
+                    state_vec = self.triton_sim.apply_1q2q_pauli_rotation_gate_sequence( 
+                        state_vec, 
+                        [[gate_set[k], 
+                          j+n_fused_block*i, 
+                          self.theta[3*n_qubits*b+s_idx+ 3*n_fused_block*i+3*j+k]
+                          ] for j in range(n_fused_block) for k in range(3)]
                     )
-                if (n_qubits%3)==2:
-                    state_vec = self.triton_sim.apply_fused_two_qubit_block(
-                        state_vec,  n_qubits-2, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-6+s_idx], self.theta[3*(j+1)*n_qubits-5+s_idx], self.theta[3*(j+1)*n_qubits-4+s_idx]], 
-                                    n_qubits-1, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-3+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]]
+                if (n_qubits%n_fused_block)==3:
+                    state_vec = self.triton_sim.apply_1q2q_pauli_rotation_gate_sequence( 
+                        state_vec, 
+                        [[gate_set[k], 
+                          n_qubits-3+j, 
+                          self.theta[3*n_qubits*b+s_idx+ 3*n_qubits-9+3*j+k]
+                          ] for j in range(3) for k in range(3)]
                     )
-                elif (n_qubits%3)==1:
-                    state_vec = self.triton_sim.apply_single_qubits_gate_sequence(
-                        state_vec, n_qubits-1, ["rx", "ry", "rz"], [self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-2+s_idx], self.theta[3*(j+1)*n_qubits-1+s_idx]])
-                state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [i for i in range(n_qubits)], [(i+1)%n_qubits for i in range(n_qubits)])
+                elif (n_qubits%n_fused_block)==2:
+                    state_vec = self.triton_sim.apply_1q2q_pauli_rotation_gate_sequence( 
+                        state_vec, 
+                        [[gate_set[k], 
+                          n_qubits-2+j, 
+                          self.theta[3*n_qubits*b+s_idx+ 3*n_qubits-6+3*j+k]
+                          ] for j in range(2) for k in range(3)]
+                    )
+                elif (n_qubits%n_fused_block)==1:
+                    i=n_qubits-1
+                    state_vec = self.triton_sim.apply_single_qubit_gate_sequence(
+                        state_vec, 
+                        ["rx", "ry", "rz"], 
+                        n_qubits-1, 
+                        [self.theta[b*3*n_qubits+s_idx+ 3*n_qubits-3], self.theta[b*3*n_qubits+s_idx+ 3*n_qubits-2], self.theta[b*3*n_qubits+s_idx+ 3*n_qubits-1]])
+            state_vec = self.triton_sim.apply_fused_cz_gate(state_vec, [ [i, (i+1)%n_qubits] for i in range(n_qubits)])
             return state_vec
         for d in range(self.max_depth//self.block_size):
             state_vec = checkpoint.checkpoint(hea_block, state_vec, 3*n_qubits*d*self.block_size, use_reentrant=False)
@@ -93,7 +112,7 @@ def run_benchmark(n_qubits, model_class, observable, max_depth, block_size,
             output_state = model(batch_data)
             output_state.sum().backward()
     
-    ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, rep=1000, quantiles=[0.5, 0.2, 0.8])
+    ms = triton.testing.do_bench(func_to_run, rep=1000, return_mode="median")
 
     torch.cuda.reset_peak_memory_stats(device)
     func_to_run()
@@ -124,8 +143,8 @@ obs = "IXYZ"*(n_qubits//4)+"IXYZ"[:(n_qubits%4)]
 
 for name, model_cls in implementations.items():
     # if name=="Triton Fused(mem save)":
-    block_size = 20 if name=="Triton Fused(mem save)" else 10
-    mini_batch_size = 85 if name=="Triton Fused(mem save)" else 60
+    block_size = 20 # if name=="Triton Fused(mem save)" else 10
+    mini_batch_size = 100 if name=="Triton Fused(mem save)" else 70
     flag_memory_save = True if name=="Triton Fused(mem save)" else False
     
     try:
