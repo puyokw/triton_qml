@@ -325,9 +325,9 @@ def functional_apply_n_single_qubit_gate_sequence_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=state_vec.device, dtype=torch.int32).contiguous()
 
     state_vec_materialized = state_vec.resolve_conj()

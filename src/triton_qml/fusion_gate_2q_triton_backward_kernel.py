@@ -337,35 +337,15 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
     grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
     current_gate_id, current_theta
 ):
-    if current_gate_id==0: # rx on t1
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-        psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i,
-            U00_r, -U00_i, U10_r, -U10_i, 
-            U01_r, -U01_i, U11_r, -U11_i
-        )
-        # calculate <grad_out| dU_dtheta |psi>
-        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-        grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t0(
-            grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
-            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-        )
-    elif current_gate_id==1: # ry on t1
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)                
+    if current_gate_id<=1: # rx, ry on t1
+        if current_gate_id==0: # rx on t1
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else: # current_gate_id==1, ry on t1
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
         # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
         psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t1(
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i,
@@ -403,35 +383,15 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
             U00_r, U00_i, U11_r, U11_i,
             dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
         )
-    elif current_gate_id==3: # rx on t2
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-        psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i,
-            U00_r, -U00_i, U10_r, -U10_i,
-            U01_r, -U01_i, U11_r, -U11_i
-        )
-        # calculate <grad_out| dU_dtheta |psi>
-        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-        grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_1q_on_t1(
-            grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
-            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-        )
-    elif current_gate_id==4: # ry on t2
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)                
+    elif current_gate_id<=4: # rx on t2
+        if current_gate_id==3: # rx on t2
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else: # current_gate_id ==4 # ry on t2
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
         # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
         psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_1q_gate_on_t2(
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i,
@@ -469,15 +429,21 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
             U00_r, U00_i, U11_r, U11_i,
             dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
         )
-    elif current_gate_id==6: # rxx
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+    elif current_gate_id<=7: # rxx, ryy
+        if current_gate_id==6: # rxx
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+        else: # current_gate_id==7, ryy
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
         # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
         psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_2q_pauli_rotation_gate(
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
@@ -494,37 +460,6 @@ def _n_1q2q_pauli_rotation_sequence_on_2q_backward_device(
             grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
             psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
             U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-        )
-    elif current_gate_id==7: # ryy
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
-        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-        psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i = _apply_2q_pauli_rotation_gate(
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
-            U00_r, -U00_i, U30_r, -U30_i,
-            U11_r, -U11_i, U21_r, -U21_i, 
-            U12_r, -U12_i, U22_r, -U22_i, 
-            U03_r, -U03_i, U33_r, -U33_i
-        )
-        # calculate <grad_out| dU_dtheta |psi>
-        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-        grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, \
-        grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, grad_theta_real = _backward_2q_pauli_rotation(
-            grad_out_00_r, grad_out_00_i, grad_out_01_r, grad_out_01_i, 
-            grad_out_10_r, grad_out_10_i, grad_out_11_r, grad_out_11_i, 
-            psi00_r, psi00_i, psi01_r, psi01_i, psi10_r, psi10_i, psi11_r, psi11_i, 
-            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i,
             U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
             dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
             dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
@@ -731,35 +666,6 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_2q_backward(
 
 
 
-'''
-_n_1q2q_pauli_rotation_sequence_on_2q_backward_kernel
-    gate_id
-    t1 (小さい方のQubit) への1Qゲート
-        0: Rx on t1
-        1: Ry on t1
-        2: Rz on t1
-    t2 (大きい方のQubit) への1Qゲート
-        3: Rx on t2
-        4: Ry on t2
-        5: Rz on t2
-    2Q パウリ回転ゲート (t1, t2両方)
-        6: Rxx
-        7: Ryy
-        8: Rzz
-
-    gate_id
-     9: cnot(t1,t2)
-    10: cnot(t2,t1)
-    11: cz(t1,t2) and cz(t2,t1)
-    gate_id:
-    12: crx(c1t2), c1<t2
-    13: crx(c2t1), c2>t1
-    14: cry(c1t2), c1<t2
-    15: cry(c2t1), c2>t1
-    16: crz(c1t2), c1<t2
-    17: crz(c2t1), c2>t1 
-    未実装: (cphase, ch)
-'''
 @triton.jit
 def _fused_two_qubit_block_backward_kernel(
     # --- Pointers to Tensors ---

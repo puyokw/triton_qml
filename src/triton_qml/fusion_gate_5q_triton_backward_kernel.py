@@ -3137,273 +3137,16 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device(
     psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
     current_theta, current_gate_id, local_target1_id, local_target2_id
 ):
-    if current_gate_id==0: # Rx
-        # print("apply Rx gate ", end="")
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
-        # reload  U
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else: # current_gate_id==1
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
         if local_target1_id==0: # acting on t0
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t0_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t0_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        elif local_target1_id==1:
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t1_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t1_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        elif local_target1_id==2:
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t2_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        elif local_target1_id==3:
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-        else: # local_target1_id==4: 
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-    elif current_gate_id==1: # ry gate
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-        dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)                
-        if local_target1_id==0:
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
@@ -3908,586 +3651,22 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device(
                 U00_r, U00_i, U11_r, U11_i,
                 dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
             )
-    elif current_gate_id==6: # rxx
+    elif current_gate_id<=7: # rxx, ryy
         flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
-        if flag==3: # on t1t2, b011=3
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t1_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==5: # on t0t2, b101=5
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==9: # on t0t3, b1001=9
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==17:# on t0t4, b10001=17
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==6: # on t1t2, b110=6
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==10: # on t1t3, b1010=10
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==18: # on t1t4, b10010=18
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==12: # on t2t3, b01100=12
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==20: # on t2t4, b10100=20
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        else: # on t3t4, b11000=24
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t3t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t3t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-    elif current_gate_id==7: # ryy
-        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
-        dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
-        dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
-        dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
-        # reload  U
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
+        if current_gate_id==6:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+        else: # current_gate_id==7
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
         if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
@@ -5584,546 +4763,6 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device(
 
 
 @triton.jit
-def _n_1q_pauli_rotation_sequence_on_5q_backward_device_v2(
-    adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-    adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-    adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-    adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-    adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-    adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-    adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-    adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-    psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-    psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-    psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-    psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-    psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-    psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-    psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-    psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-    current_theta, current_gate_id, local_target1_id
-):
-    if (current_gate_id>>1)==0: # Rx or Ry
-        if current_gate_id==0:
-            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
-        else:
-            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
-            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
-            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
-
-        if local_target1_id<=3:
-            # if 分岐して呼び出す関数を減らすためのpermutation
-            if local_target1_id==1:
-                # swap
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
-            elif local_target1_id==2:
-                # swap
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
-                psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
-                adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-            elif local_target1_id==3:
-                # swap
-                psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
-                psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
-                adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
-                adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_gate_on_t0_for_4q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_on_t0_for_4q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-            if local_target1_id==1:
-                # reswap
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
-                # swap
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
-            elif local_target1_id==2:
-                # reswap
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
-                psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
-                adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-                # swap
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
-                psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
-                adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-            elif local_target1_id==3:
-                # reswap
-                psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
-                psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
-                adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
-                adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
-                # swap
-                psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
-                psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
-                adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
-                adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_4q(
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_on_t0_for_4q(
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-            grad_theta_real = grad_theta_real0 + grad_theta_real1
-            if local_target1_id==1:
-                # reswap
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
-            elif local_target1_id==2:
-                # reswap
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
-                psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
-                adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-            elif local_target1_id==3:
-                # reswap
-                psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
-                psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
-                adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
-                adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
-        else: # if local_target1_id==4:
-            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
-            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
-            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
-            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
-            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
-            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
-            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
-            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
-            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
-            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
-            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
-            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
-            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
-            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
-            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
-            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_gate_on_t0_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U10_r, -U10_i, 
-                U01_r, -U01_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_on_t0_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
-                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-            # reswap
-            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
-            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
-            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
-            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
-            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
-            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
-            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
-            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
-            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
-            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
-            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
-            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
-            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
-            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
-            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
-            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
-    else: # if current_gate_id==2: # rz
-        # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rz_vec(current_theta)
-        # reload  U
-        U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
-        if local_target1_id<=3:
-            if local_target1_id==1:
-                # swap
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
-            elif local_target1_id==2:
-                # swap
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
-                psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
-                adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-            elif local_target1_id==3:
-                # swap
-                psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
-                psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
-                adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
-                adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i            
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_diag_gate_on_t0_for_4q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                U00_r, -U00_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_diag_on_t0_for_4q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                U00_r, U00_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-            if local_target1_id==1:
-                # reswap
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
-                # swap
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
-            elif local_target1_id==2:
-                # reswap
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
-                psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
-                adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-                # swap
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
-                psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
-                adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-            elif local_target1_id==3:
-                # reswap
-                psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
-                psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
-                adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
-                adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
-                # swap
-                psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
-                psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
-                adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
-                adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_diag_gate_on_t0_for_4q(
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, -U00_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_diag_on_t0_for_4q(
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U11_r, U11_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-            grad_theta_real = grad_theta_real0 + grad_theta_real1
-            if local_target1_id==1:
-                # reswap
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
-            elif local_target1_id==2:
-                # reswap
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
-                psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
-                adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-            elif local_target1_id==3:
-                # reswap
-                psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
-                psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
-                adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
-                adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
-        else: # local_tartget1_id==4
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_1q_diag_gate_on_t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U11_r, -U11_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_1q_diag_on_t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U11_r, U11_i,
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
-            )
-    return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-           psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-           psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-           psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-           psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-           psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-           psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-           psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, \
-           adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-           adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-           adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-           adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-           adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-           adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-           adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-           adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real
-
-
-@triton.jit
 def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
     adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
     adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
@@ -6143,259 +4782,1070 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
     psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
     current_theta, current_gate_id, local_target1_id, local_target2_id
 ):
-    if current_gate_id<=2:
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else: # current_gate_id==1
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
+        if local_target1_id==1:
+            # swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+        elif local_target1_id==2:
+            # swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif local_target1_id==3:
+            # swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
         psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
         psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
         psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_gate_on_t0_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U10_r, -U10_i, 
+            U01_r, -U01_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
         adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
         adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
         adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _n_1q_pauli_rotation_sequence_on_5q_backward_device_v2(
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_on_t0_for_4q(
             adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
             adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
             adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
             adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
             psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
             psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        if local_target1_id==1:
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+            # swap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U10_r, -U10_i, 
+            U01_r, -U01_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_on_t0_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
             psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
             psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
             psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
             psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-            current_theta, current_gate_id, local_target1_id
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
         )
-    elif current_gate_id==8: # rzz
-        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        if local_target1_id==1:
+            # reswap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif local_target1_id==4:
+            # re-swap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+    elif current_gate_id==2: # rz
         # load dU/dtheta
-        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, \
-        dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_rzz_vec(current_theta)
+        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rz_vec(current_theta)
         # reload  U
-        U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i = _create_Rzz_diag_vec(current_theta)
-        if flag<=9:
-            if flag==5: # on t0t2, b00101=5
-                # swap between t1 and t2
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00011_r, psi00011_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi01011_r, psi01011_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00011_r, adj00011_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj01011_r, adj01011_i
-            elif flag==9: # on t0t3, b01001=9
-                # swap between t1 and t3
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-            elif flag==6: # on t1t2, b00110=6
-                # (t2,t1,t0)->(t1,t0,t2)
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00010_r, psi00010_i, psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i, psi00101_r, psi00101_i            
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01010_r, psi01010_i, psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00010_r, adj00010_i, adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i, adj00101_r, adj00101_i            
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01010_r, adj01010_i, adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i, adj01101_r, adj01101_i
-            elif flag==10: # on t1t3, b01010=10
-                # swap (t3,t1,t0)->(t1,t0,t3)
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i, psi01001_r, psi01001_i            
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i, adj01001_r, adj01001_i            
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i, adj01101_r, adj01101_i
-            elif flag==12: # on t2t3, b01100=12
-                # (t3,t2,t1,t0)
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-
+        U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
+        if local_target1_id==1:
+            # swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+        elif local_target1_id==2:
+            # swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif local_target1_id==3:
+            # swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_diag_gate_on_t0_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_diag_on_t0_for_4q(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        if local_target1_id==1:
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+            # swap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_diag_gate_on_t0_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_diag_on_t0_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            U00_r, U00_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        if local_target1_id==1:
+            # reswap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif local_target1_id==4:
+            # re-swap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+    elif current_gate_id<=7: # rxx, ryy
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        if current_gate_id==6:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag = _calculate_dU_dtheta_rxx(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(current_theta)
+        else: # current_gate_id==7
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, \
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, \
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
+        if flag==3: # on t1t2, b011=3
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
             psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_diag_on_t0t1_for_4q(
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t1_for_5q(
                 psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
                 psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                U00_r, -U00_i, U11_r, -U11_i, U22_r, -U22_i, U33_r, -U33_i
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
             )
             # calculate <grad_out| dU_dtheta |psi>
             # return |grad_in>=U^dagger |grad_out>, dL_dtheta
             adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
             adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
             adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_2q_diag_on_t0t1_for_4q(
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t1_for_5q(
                 adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
                 adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
                 adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
                 adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
-                dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-            ###
-            if flag==5: # on t0t2, b00101=5
-                # reswap between t1 and t2
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00011_r, psi00011_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi01011_r, psi01011_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00011_r, adj00011_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj01011_r, adj01011_i
-                # swap between t1 and t2
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10011_r, psi10011_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi11011_r, psi11011_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10011_r, adj10011_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj11011_r, adj11011_i
-            elif flag==9: # on t0t3, b01001=9
-                # reswap between t0 and t3
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-                # swap between t1 and t3
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-            elif flag==6: # on t1t2, b00110=6
-                # reswap (t2,t1,t0)<-(t1,t0,t2)
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
-                psi00110_r, psi00110_i, psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
-                psi01110_r, psi01110_i, psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i
-                adj00110_r, adj00110_i, adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i
-                adj01110_r, adj01110_i, adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
-                # (t2,t1,t0)->(t1,t0,t2)
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10010_r, psi10010_i, psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11010_r, psi11010_i, psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10010_r, adj10010_i, adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11010_r, adj11010_i, adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i, adj11101_r, adj11101_i
-            elif flag==10: # on t1t3, b01010=10
-                # reswap(t3,t1,t0)<-(t1,t0,t3)
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
-                psi01010_r, psi01010_i, psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
-                psi01110_r, psi01110_i, psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i
-                adj01010_r, adj01010_i, adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i
-                adj01110_r, adj01110_i, adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
-                # swap (t3,t1,t0)->(t1,t0,t3)
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i, psi11001_r, psi11001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i, adj11001_r, adj11001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i, adj11101_r, adj11101_i
-            elif flag==12: # on t2t3, b01100=12
-                # reswap (t3,t2,t1,t0)
-                psi00100_r, psi00100_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00100_r, psi00100_i
-                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
-                psi01100_r, psi01100_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01100_r, psi01100_i
-                psi01001_r, psi01001_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
-                psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01110_r, psi01110_i
-                adj00100_r, adj00100_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00100_r, adj00100_i
-                adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
-                adj01100_r, adj01100_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01100_r, adj01100_i
-                adj01001_r, adj01001_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
-                adj01110_r, adj01110_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01110_r, adj01110_i
-                # swap (t3,t2,t1,t0)
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t1_for_4q(
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, -U00_i, U11_r, -U11_i, U22_r, -U22_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_2q_diag_on_t0t1_for_4q(
                 adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
                 adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
                 adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
                 adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==5: # on t0t2, b101=5
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t2_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t2_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==9: # on t0t3, b1001=9
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t3_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t3_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==17:# on t0t4, b10001=17
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t4_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==6: # on t1t2, b110=6
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t2_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t2_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==10: # on t1t3, b1010=10
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t3_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==18: # on t1t4, b10010=18
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t4_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==12: # on t2t3, b01100=12
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t3_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==20: # on t2t4, b10100=20
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t4_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        else: # on t3t4, b11000=24
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t3t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U30_r, -U30_i,
+                U11_r, -U11_i, U21_r, -U21_i, 
+                U12_r, -U12_i, U22_r, -U22_i, 
+                U03_r, -U03_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t3t4_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+    else: #if current_gate_id==8: # rzz
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        # load dU/dtheta
+        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, \
+        dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_rzz_vec(current_theta)
+        # reload  U
+        U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i = _create_Rzz_diag_vec(current_theta)
+        if flag==3: # on t0t1, b011=3
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t1_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U11_r, -U11_i, 
+                U22_r, -U22_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_diag_on_t0t1_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
                 psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
                 psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
                 psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
@@ -6404,63 +5854,108 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
                 dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
                 dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
             )
-            grad_theta_real = grad_theta_real0 + grad_theta_real1
-            if flag==5: # on t0t2, b101=5
-                # reswap between t1 and t2
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10011_r, psi10011_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi11011_r, psi11011_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10011_r, adj10011_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj11011_r, adj11011_i
-            elif flag==9: # on t0t3, b1001=9
-                # reswap between t0 and t3
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-            elif flag==6: # on t1t2, b00110=6
-                # reswap (t2,t1,t0)<-(t1,t0,t2)
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
-                psi10110_r, psi10110_i, psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
-                psi11110_r, psi11110_i, psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i
-                adj10110_r, adj10110_i, adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i
-                adj11110_r, adj11110_i, adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
-            elif flag==10: # on t1t3, b1010=10
-                # reswap (t3,t1,t0)<-(t1,t0,t3)
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
-                psi11010_r, psi11010_i, psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
-                psi11110_r, psi11110_i, psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i
-                adj11010_r, adj11010_i, adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i
-                adj11110_r, adj11110_i, adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
-            elif flag==12: # on t2t3, b01100=12
-                # reswap (t3,t2,t1,t0)s
-                psi10100_r, psi10100_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10100_r, psi10100_i
-                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
-                psi11100_r, psi11100_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11100_r, psi11100_i
-                psi11001_r, psi11001_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
-                psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11110_r, psi11110_i
-                
-                adj10100_r, adj10100_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10100_r, adj10100_i
-                adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
-                adj11100_r, adj11100_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11100_r, adj11100_i
-                adj11001_r, adj11001_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
-                adj11110_r, adj11110_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11110_r, adj11110_i
-
+        elif flag==5: # on t0t2, b101=5
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t2_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U11_r, -U11_i, 
+                U22_r, -U22_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_diag_on_t0t2_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
+                dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==9: # on t0t3, b1001=9
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t3_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U11_r, -U11_i, 
+                U22_r, -U22_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_diag_on_t0t3_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
+                dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
         elif flag==17:# on t0t4, b10001=17
             # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
@@ -6492,6 +5987,57 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
             adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
             adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
             adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_diag_on_t0t4_for_5q(
+                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
+                dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+            )
+        elif flag==6: # on t1t2, b110=6
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t1t2_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+                U00_r, -U00_i, U11_r, -U11_i, 
+                U22_r, -U22_i, U33_r, -U33_i
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_diag_on_t1t2_for_5q(
                 adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
                 adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
                 adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
@@ -6767,7 +6313,555 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
                 dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
                 dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
             )
-    else: # if current_gate_id==6 | current_gate_id==7: # rxx, ryy
+    return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+           psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+           psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+           psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+           psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+           psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+           psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+           psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, \
+           adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+           adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+           adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+           adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+           adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+           adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+           adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+           adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real
+
+
+@triton.jit
+def _n_1q_pauli_rotation_sequence_on_5q_backward_device_faster_compile(
+    adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+    adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+    adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+    adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+    adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+    adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+    adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+    adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+    psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+    psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+    psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+    psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+    psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+    psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+    psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+    psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+    current_theta, current_gate_id, local_target1_id
+):
+    if (current_gate_id>>1)==0: # Rx or Ry
+        if current_gate_id==0:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(current_theta)
+        else:
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(current_theta)
+
+        if local_target1_id==1:
+            # swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+        elif local_target1_id==2:
+            # swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif local_target1_id==3:
+            # swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_gate_on_t0_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U10_r, -U10_i, 
+            U01_r, -U01_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_on_t0_for_4q(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        if local_target1_id==1:
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+            # swap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U10_r, -U10_i, 
+            U01_r, -U01_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_on_t0_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        if local_target1_id==1:
+            # reswap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif local_target1_id==4:
+            # re-swap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+    else: # if current_gate_id==2: # rz
+        # load dU/dtheta
+        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rz_vec(current_theta)
+        # reload  U
+        U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(current_theta)
+        if local_target1_id==1:
+            # swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+        elif local_target1_id==2:
+            # swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif local_target1_id==3:
+            # swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i  = _apply_1q_diag_gate_on_t0_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_1q_diag_on_t0_for_4q(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        if local_target1_id==1:
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj00001_r, adj00001_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00101_r, adj00101_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01101_r, adj01101_i
+            # swap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_diag_gate_on_t0_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U11_r, -U11_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_1q_diag_on_t0_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            U00_r, U00_i, U11_r, U11_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+        )
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        if local_target1_id==1:
+            # reswap
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11101_r, adj11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11001_r, adj11001_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10101_r, adj10101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif local_target1_id==4:
+            # re-swap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i
+            adj00011_r, adj00011_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00101_r, adj00101_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i
+            adj00111_r, adj00111_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01001_r, adj01001_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i
+            adj01011_r, adj01011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01101_r, adj01101_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i
+            adj01111_r, adj01111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj01111_r, adj01111_i
+    return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+           psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+           psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+           psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+           psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+           psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+           psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+           psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, \
+           adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+           adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+           adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+           adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+           adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+           adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+           adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+           adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real
+
+
+@triton.jit
+def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_faster_compile(
+    adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+    adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+    adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+    adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+    adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+    adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+    adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+    adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+    psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+    psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+    psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+    psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+    psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+    psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+    psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+    psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+    current_theta, current_gate_id, local_target1_id, local_target2_id
+):
+    if current_gate_id<=2:
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, \
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _n_1q_pauli_rotation_sequence_on_5q_backward_device_faster_compile(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            current_theta, current_gate_id, local_target1_id
+        )
+    elif current_gate_id<=7: # current_gate_id==6 | current_gate_id==7: # rxx, ryy
         flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
         if current_gate_id==6:
             dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, \
@@ -6783,634 +6877,954 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
             dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_ryy(current_theta)
             U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
             U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(current_theta)
-        if flag<=9:
-            if flag==5: # on t0t2, b00101=5
-                # swap between t1 and t2
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00011_r, psi00011_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi01011_r, psi01011_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00011_r, adj00011_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj01011_r, adj01011_i
-            elif flag==9: # on t0t3, b01001=9
-                # swap between t1 and t3
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-            elif flag==6: # on t1t2, b00110=6
-                # (t2,t1,t0)->(t1,t0,t2)
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00010_r, psi00010_i, psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i, psi00101_r, psi00101_i            
-                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01010_r, psi01010_i, psi01100_r, psi01100_i, psi01001_r, psi01001_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00010_r, adj00010_i, adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj00011_r, adj00011_i, adj00101_r, adj00101_i            
-                adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01010_r, adj01010_i, adj01100_r, adj01100_i, adj01001_r, adj01001_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i, adj01101_r, adj01101_i
-            elif flag==10: # on t1t3, b01010=10
-                # swap (t3,t1,t0)->(t1,t0,t3)
-                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i, psi00001_r, psi00001_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i, psi01001_r, psi01001_i            
-                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i, psi00101_r, psi00101_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i, psi01101_r, psi01101_i
-                adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i, adj00001_r, adj00001_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj00011_r, adj00011_i, adj01001_r, adj01001_i            
-                adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i, adj00101_r, adj00101_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj00111_r, adj00111_i, adj01101_r, adj01101_i
-            elif flag==12: # on t2t3, b01100=12
-                # (t3,t2,t1,t0)
-                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
-                adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-                adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
-
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_pauli_rotation_on_t0t1_for_4q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_2q_pauli_rotation_on_t0t1_for_4q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i,
-                U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-            ###
-            if flag==5: # on t0t2, b00101=5
-                # reswap between t1 and t2
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00011_r, psi00011_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
-                psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi01011_r, psi01011_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00011_r, adj00011_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
-                adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj01011_r, adj01011_i
-                # swap between t1 and t2
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10011_r, psi10011_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi11011_r, psi11011_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10011_r, adj10011_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj11011_r, adj11011_i
-            elif flag==9: # on t0t3, b01001=9
-                # reswap between t0 and t3
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
-                psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00011_r, psi00011_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00110_r, psi00110_i
-                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
-                adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00011_r, adj00011_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00110_r, adj00110_i
-                adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
-                # swap between t1 and t3
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-            elif flag==6: # on t1t2, b00110=6
-                # reswap (t2,t1,t0)<-(t1,t0,t2)
-                psi00010_r, psi00010_i, psi00100_r, psi00100_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
-                psi00110_r, psi00110_i, psi00011_r, psi00011_i, psi00101_r, psi00101_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
-                psi01010_r, psi01010_i, psi01100_r, psi01100_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
-                psi01110_r, psi01110_i, psi01011_r, psi01011_i, psi01101_r, psi01101_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
-                adj00010_r, adj00010_i, adj00100_r, adj00100_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i
-                adj00110_r, adj00110_i, adj00011_r, adj00011_i, adj00101_r, adj00101_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
-                adj01010_r, adj01010_i, adj01100_r, adj01100_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i
-                adj01110_r, adj01110_i, adj01011_r, adj01011_i, adj01101_r, adj01101_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
-                # (t2,t1,t0)->(t1,t0,t2)
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10010_r, psi10010_i, psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i, psi10101_r, psi10101_i
-                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11010_r, psi11010_i, psi11100_r, psi11100_i, psi11001_r, psi11001_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10010_r, adj10010_i, adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i, adj10101_r, adj10101_i
-                adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11010_r, adj11010_i, adj11100_r, adj11100_i, adj11001_r, adj11001_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i, adj11101_r, adj11101_i
-            elif flag==10: # on t1t3, b01010=10
-                # reswap(t3,t1,t0)<-(t1,t0,t3)
-                psi00010_r, psi00010_i, psi01000_r, psi01000_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
-                psi01010_r, psi01010_i, psi00011_r, psi00011_i, psi01001_r, psi01001_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
-                psi00110_r, psi00110_i, psi01100_r, psi01100_i, psi00101_r, psi00101_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
-                psi01110_r, psi01110_i, psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
-                adj00010_r, adj00010_i, adj01000_r, adj01000_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i
-                adj01010_r, adj01010_i, adj00011_r, adj00011_i, adj01001_r, adj01001_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
-                adj00110_r, adj00110_i, adj01100_r, adj01100_i, adj00101_r, adj00101_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i
-                adj01110_r, adj01110_i, adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
-                # swap (t3,t1,t0)->(t1,t0,t3)
-                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i, psi10001_r, psi10001_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i, psi11001_r, psi11001_i
-                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i, psi10101_r, psi10101_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i, psi11101_r, psi11101_i
-                adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i, adj10001_r, adj10001_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i, adj11001_r, adj11001_i
-                adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i, adj10101_r, adj10101_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i, adj11101_r, adj11101_i
-            elif flag==12: # on t2t3, b01100=12
-                # reswap (t3,t2,t1,t0)
-                psi00100_r, psi00100_i, psi00001_r, psi00001_i = psi00001_r, psi00001_i, psi00100_r, psi00100_i
-                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
-                psi01100_r, psi01100_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01100_r, psi01100_i
-                psi01001_r, psi01001_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01001_r, psi01001_i
-                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
-                psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01110_r, psi01110_i
-                adj00100_r, adj00100_i, adj00001_r, adj00001_i = adj00001_r, adj00001_i, adj00100_r, adj00100_i
-                adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
-                adj01100_r, adj01100_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01100_r, adj01100_i
-                adj01001_r, adj01001_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01001_r, adj01001_i
-                adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
-                adj01110_r, adj01110_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01110_r, adj01110_i
-                # swap (t3,t2,t1,t0)
-                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
-                adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-                adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
-
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t1_for_4q(
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_2q_pauli_rotation_on_t0t1_for_4q(
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i,
-                U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-            grad_theta_real = grad_theta_real0 + grad_theta_real1
-            if flag==5: # on t0t2, b101=5
-                # reswap between t1 and t2
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10011_r, psi10011_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
-                psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi11011_r, psi11011_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10011_r, adj10011_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
-                adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj11011_r, adj11011_i
-            elif flag==9: # on t0t3, b1001=9
-                # reswap between t0 and t3
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
-                psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10011_r, psi10011_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10110_r, psi10110_i
-                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
-                adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10011_r, adj10011_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10110_r, adj10110_i
-                adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
-            elif flag==6: # on t1t2, b00110=6
-                # reswap (t2,t1,t0)<-(t1,t0,t2)
-                psi10010_r, psi10010_i, psi10100_r, psi10100_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
-                psi10110_r, psi10110_i, psi10011_r, psi10011_i, psi10101_r, psi10101_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
-                psi11010_r, psi11010_i, psi11100_r, psi11100_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
-                psi11110_r, psi11110_i, psi11011_r, psi11011_i, psi11101_r, psi11101_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
-                adj10010_r, adj10010_i, adj10100_r, adj10100_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i
-                adj10110_r, adj10110_i, adj10011_r, adj10011_i, adj10101_r, adj10101_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
-                adj11010_r, adj11010_i, adj11100_r, adj11100_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i
-                adj11110_r, adj11110_i, adj11011_r, adj11011_i, adj11101_r, adj11101_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
-            elif flag==10: # on t1t3, b1010=10
-                # reswap (t3,t1,t0)<-(t1,t0,t3)
-                psi10010_r, psi10010_i, psi11000_r, psi11000_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
-                psi11010_r, psi11010_i, psi10011_r, psi10011_i, psi11001_r, psi11001_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
-                psi10110_r, psi10110_i, psi11100_r, psi11100_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
-                psi11110_r, psi11110_i, psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
-                adj10010_r, adj10010_i, adj11000_r, adj11000_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i
-                adj11010_r, adj11010_i, adj10011_r, adj10011_i, adj11001_r, adj11001_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
-                adj10110_r, adj10110_i, adj11100_r, adj11100_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i
-                adj11110_r, adj11110_i, adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
-            elif flag==12: # on t2t3, b01100=12
-                # reswap (t3,t2,t1,t0)s
-                psi10100_r, psi10100_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi10100_r, psi10100_i
-                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
-                psi11100_r, psi11100_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11100_r, psi11100_i
-                psi11001_r, psi11001_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11001_r, psi11001_i
-                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
-                psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11110_r, psi11110_i
-                
-                adj10100_r, adj10100_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj10100_r, adj10100_i
-                adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
-                adj11100_r, adj11100_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11100_r, adj11100_i
-                adj11001_r, adj11001_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11001_r, adj11001_i
-                adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
-                adj11110_r, adj11110_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11110_r, adj11110_i
-
+        if flag==5: # on t0t2, b00101=5
+            # swap between t1 and t2
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
+            adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
+            adj00101_r, adj00101_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i
+            adj01101_r, adj01101_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i
+        elif flag==9: # on t0t3, b01001=9
+            # swap between t1 and t3
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+            psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            adj00100_r, adj00100_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i
+            adj01100_r, adj01100_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+        elif flag==10: # on t1t3, b01010=10
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            adj01000_r, adj01000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+        elif flag==12: # on t2t3, b01100=12
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif flag==17:
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+            adj10000_r, adj10000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i
+        elif flag==18:
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj10000_r, adj10000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==20:
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj00111_r, adj00111_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01011_r, adj01011_i
+            adj01110_r, adj01110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==24:
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj00011_r, adj00011_i
+            adj01010_r, adj01010_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01011_r, adj01011_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj00111_r, adj00111_i
+            adj01110_r, adj01110_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_pauli_rotation_on_t0t1_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U30_r, -U30_i,
+            U11_r, -U11_i, U21_r, -U21_i, 
+            U12_r, -U12_i, U22_r, -U22_i, 
+            U03_r, -U03_i, U33_r, -U33_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_2q_pauli_rotation_on_t0t1_for_4q(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U03_r, U03_i,
+            U11_r, U11_i, U12_r, U12_i, 
+            U21_r, U21_i, U22_r, U22_i,
+            U30_r, U30_i, U33_r, U33_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+        )
+        if flag==5: # on t0t2, b00101=5
+            # reswap between t1 and t2
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
+            adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
+            adj00101_r, adj00101_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i
+            adj01101_r, adj01101_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i
+            # swap between t1 and t2
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
+            adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
+            adj10101_r, adj10101_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i
+            adj11101_r, adj11101_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i
+        elif flag==9: # on t0t3, b01001=9
+            # reswap between t0 and t3
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
+            # swap between t1 and t3
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+            psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj10100_r, adj10100_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i
+            adj11100_r, adj11100_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==10: # on t1t3, b01010=10
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap 
+            psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj11000_r, adj11000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==12: # on t2t3, b01100=12
+            # reswap (t3,t2,t1,t0)
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap (t3,t2,t1,t0)
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
+            adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
+            adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t1_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U30_r, -U30_i,
+            U11_r, -U11_i, U21_r, -U21_i, 
+            U12_r, -U12_i, U22_r, -U22_i, 
+            U03_r, -U03_i, U33_r, -U33_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_2q_pauli_rotation_on_t0t1_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            U00_r, U00_i, U03_r, U03_i,
+            U11_r, U11_i, U12_r, U12_i, 
+            U21_r, U21_i, U22_r, U22_i,
+            U30_r, U30_i, U33_r, U33_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
+            dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
+            dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
+            dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+        )
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        # re-swap
+        if flag==5: # on t0t2, b101=5
+            # reswap between t1 and t2
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
+            adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
+            adj10101_r, adj10101_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i
+            adj11101_r, adj11101_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i
+        elif flag==9: # on t0t3, b1001=9
+            # reswap between t0 and t3
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11011_r, adj11011_i
         elif flag==10: # on t1t3, b1010=10
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==12: # on t2t3
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t3_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif flag==12: # on t2t3, b01100=12
+            # reswap (t3,t2,t1,t0)
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
+            adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
+            adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
         elif flag==17:# on t0t4, b10001=17
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t0t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t0t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==18: # on t1t4, b10010=18
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t1t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t1t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        elif flag==20: # on t2t4, b10100=20
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t2t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t2t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
-        else: # on t3t4, b11000=24
-            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i = _apply_2q_pauli_rotation_on_t3t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, -U00_i, U30_r, -U30_i,
-                U11_r, -U11_i, U21_r, -U21_i, 
-                U12_r, -U12_i, U22_r, -U22_i, 
-                U03_r, -U03_i, U33_r, -U33_i
-            )
-            # calculate <grad_out| dU_dtheta |psi>
-            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
-            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
-            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
-            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
-            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, \
-            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
-            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
-            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _backward_2q_pauli_rotation_on_t3t4_for_5q(
-                adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
-                adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
-                adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
-                adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
-                adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
-                adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
-                adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
-                adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
-                U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i, 
-                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_03_real, dU_dtheta_03_imag, 
-                dU_dtheta_11_real, dU_dtheta_11_imag, dU_dtheta_12_real, dU_dtheta_12_imag, 
-                dU_dtheta_21_real, dU_dtheta_21_imag, dU_dtheta_22_real, dU_dtheta_22_imag, 
-                dU_dtheta_30_real, dU_dtheta_30_imag, dU_dtheta_33_real, dU_dtheta_33_imag
-            )
+            # reswap
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+            adj10000_r, adj10000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i
+        elif flag==18:
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            # re-swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+            adj00011_r, adj00011_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        elif flag==20:
+            # re-swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj00111_r, adj00111_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01011_r, adj01011_i
+            adj01110_r, adj01110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==24:
+            # re-swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj00011_r, adj00011_i
+            adj01010_r, adj01010_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01011_r, adj01011_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj00111_r, adj00111_i
+            adj01110_r, adj01110_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+    else: # if current_gate_id==8: # rzz
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        # load dU/dtheta
+        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, \
+        dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag  = _calculate_dU_dtheta_rzz_vec(current_theta)
+        # reload  U
+        U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i = _create_Rzz_diag_vec(current_theta)
+        if flag==5: # on t0t2, b00101=5
+            # swap between t1 and t2
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
+            adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
+            adj00101_r, adj00101_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i
+            adj01101_r, adj01101_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i
+        elif flag==9: # on t0t3, b01001=9
+            # swap between t1 and t3
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+            psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            adj00100_r, adj00100_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i
+            adj01100_r, adj01100_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+        elif flag==10: # on t1t3, b01010=10
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            adj01000_r, adj01000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+        elif flag==12: # on t2t3, b01100=12
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+        elif flag==17:
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+            adj10000_r, adj10000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i
+        elif flag==18:
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj10000_r, adj10000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i = adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==20:
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj00111_r, adj00111_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01011_r, adj01011_i
+            adj01110_r, adj01110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==24:
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj00011_r, adj00011_i
+            adj01010_r, adj01010_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01011_r, adj01011_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj00111_r, adj00111_i
+            adj01110_r, adj01110_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_diag_on_t0t1_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, -U00_i, U11_r, -U11_i, U22_r, -U22_i, U33_r, -U33_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i, \
+        adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i, \
+        adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i, \
+        adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i, grad_theta_real0 = _backward_2q_diag_on_t0t1_for_4q(
+            adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
+            adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
+            adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
+            adj01100_r, adj01100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01111_r, adj01111_i,
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i,
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i,
+            U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
+            dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+        )
+        
+        if flag==5: # on t0t2, b00101=5
+            # reswap between t1 and t2
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00010_r, adj00010_i
+            adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01010_r, adj01010_i
+            adj00101_r, adj00101_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj00101_r, adj00101_i
+            adj01101_r, adj01101_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj01101_r, adj01101_i
+            # swap between t1 and t2
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
+            adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
+            adj10101_r, adj10101_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i
+            adj11101_r, adj11101_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i
+        elif flag==9: # on t0t3, b01001=9
+            # reswap between t0 and t3
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            adj01000_r, adj01000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj01000_r, adj01000_i
+            adj01100_r, adj01100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj01100_r, adj01100_i
+            adj01001_r, adj01001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj01001_r, adj01001_i
+            adj01101_r, adj01101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj01101_r, adj01101_i
+            # swap between t1 and t3
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            # reswap 
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj00011_r, adj00011_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i = adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00011_r, adj00011_i
+            adj01011_r, adj01011_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap
+            psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+            psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj10100_r, adj10100_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i
+            adj11100_r, adj11100_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==10: # on t1t3, b01010=10
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj00011_r, adj00011_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i = adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj00011_r, adj00011_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i = adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj00111_r, adj00111_i
+            # swap 
+            psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            adj11000_r, adj11000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i
+        elif flag==12: # on t2t3, b01100=12
+            # reswap (t3,t2,t1,t0)
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj01001_r, adj01001_i = adj01001_r, adj01001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj01101_r, adj01101_i = adj01101_r, adj01101_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj01011_r, adj01011_i
+            # swap (t3,t2,t1,t0)
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
+            adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
+            adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t1_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, -U00_i, U11_r, -U11_i, U22_r, -U22_i, U33_r, -U33_i
+        )
+        # calculate <grad_out| dU_dtheta |psi>
+        # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+        adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
+        adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
+        adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real1 = _backward_2q_diag_on_t0t1_for_4q(
+            adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i,
+            adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i,
+            adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i,
+            adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i,
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i,
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i,
+            U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i, 
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag, 
+            dU_dtheta_22_real, dU_dtheta_22_imag, dU_dtheta_33_real, dU_dtheta_33_imag
+        )
+        grad_theta_real = grad_theta_real0 + grad_theta_real1
+        if flag==5: # on t0t2, b101=5
+            # reswap between t1 and t2
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10010_r, adj10010_i
+            adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11010_r, adj11010_i
+            adj10101_r, adj10101_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj10101_r, adj10101_i
+            adj11101_r, adj11101_i, adj11011_r, adj11011_i = adj11011_r, adj11011_i, adj11101_r, adj11101_i
+        elif flag==9: # on t0t3, b1001=9
+            # reswap between t0 and t3
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            adj11000_r, adj11000_i, adj10010_r, adj10010_i = adj10010_r, adj10010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj11100_r, adj11100_i
+            adj11001_r, adj11001_i, adj10011_r, adj10011_i = adj10011_r, adj10011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj10111_r, adj10111_i = adj10111_r, adj10111_i, adj11101_r, adj11101_i
+        elif flag==6: # on t1t2, b00110=6
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            # reswap 
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i
+            adj10011_r, adj10011_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj11011_r, adj11011_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==10: # on t1t3, b1010=10
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            # reswap 
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i
+            adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i
+            adj10011_r, adj10011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj10111_r, adj10111_i
+        elif flag==12: # on t2t3, b01100=12
+            # reswap (t3,t2,t1,t0)
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj10001_r, adj10001_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj10001_r, adj10001_i
+            adj10010_r, adj10010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj10010_r, adj10010_i
+            adj10011_r, adj10011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj10011_r, adj10011_i
+            adj10110_r, adj10110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj10110_r, adj10110_i
+            adj10111_r, adj10111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj10111_r, adj10111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==17:# on t0t4, b10001=17
+            # reswap
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+            adj10000_r, adj10000_i, adj00010_r, adj00010_i = adj00010_r, adj00010_i, adj10000_r, adj10000_i
+            adj10100_r, adj10100_i, adj00110_r, adj00110_i = adj00110_r, adj00110_i, adj10100_r, adj10100_i
+            adj11000_r, adj11000_i, adj01010_r, adj01010_i = adj01010_r, adj01010_i, adj11000_r, adj11000_i
+            adj11100_r, adj11100_i, adj01110_r, adj01110_i = adj01110_r, adj01110_i, adj11100_r, adj11100_i
+            adj10001_r, adj10001_i, adj00011_r, adj00011_i = adj00011_r, adj00011_i, adj10001_r, adj10001_i
+            adj10101_r, adj10101_i, adj00111_r, adj00111_i = adj00111_r, adj00111_i, adj10101_r, adj10101_i
+            adj11001_r, adj11001_i, adj01011_r, adj01011_i = adj01011_r, adj01011_i, adj11001_r, adj11001_i
+            adj11101_r, adj11101_i, adj01111_r, adj01111_i = adj01111_r, adj01111_i, adj11101_r, adj11101_i
+        elif flag==18:
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            # re-swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i
+            adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i
+            adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i
+            adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i
+            adj01101_r, adj01101_i, adj01110_r, adj01110_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01101_r, adj01101_i, adj01110_r, adj01110_i
+            adj00011_r, adj00011_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i = adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj00011_r, adj00011_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i = adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj00111_r, adj00111_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i = adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj01011_r, adj01011_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i = adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj01111_r, adj01111_i
+        elif flag==20:
+            # re-swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            adj00001_r, adj00001_i, adj00100_r, adj00100_i = adj00100_r, adj00100_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00011_r, adj00011_i
+            adj00110_r, adj00110_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj00111_r, adj00111_i
+            adj10011_r, adj10011_i, adj10110_r, adj10110_i = adj10110_r, adj10110_i, adj10011_r, adj10011_i
+            adj01001_r, adj01001_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj01001_r, adj01001_i
+            adj01010_r, adj01010_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj01011_r, adj01011_i
+            adj01110_r, adj01110_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj11011_r, adj11011_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj11011_r, adj11011_i
+        elif flag==24:
+            # re-swap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            adj00001_r, adj00001_i, adj01000_r, adj01000_i = adj01000_r, adj01000_i, adj00001_r, adj00001_i
+            adj00010_r, adj00010_i, adj10000_r, adj10000_i = adj10000_r, adj10000_i, adj00010_r, adj00010_i
+            adj00011_r, adj00011_i, adj11000_r, adj11000_i = adj11000_r, adj11000_i, adj00011_r, adj00011_i
+            adj01010_r, adj01010_i, adj10001_r, adj10001_i = adj10001_r, adj10001_i, adj01010_r, adj01010_i
+            adj01011_r, adj01011_i, adj11001_r, adj11001_i = adj11001_r, adj11001_i, adj01011_r, adj01011_i
+            adj10011_r, adj10011_i, adj11010_r, adj11010_i = adj11010_r, adj11010_i, adj10011_r, adj10011_i
+            adj00101_r, adj00101_i, adj01100_r, adj01100_i = adj01100_r, adj01100_i, adj00101_r, adj00101_i
+            adj00110_r, adj00110_i, adj10100_r, adj10100_i = adj10100_r, adj10100_i, adj00110_r, adj00110_i
+            adj00111_r, adj00111_i, adj11100_r, adj11100_i = adj11100_r, adj11100_i, adj00111_r, adj00111_i
+            adj01110_r, adj01110_i, adj10101_r, adj10101_i = adj10101_r, adj10101_i, adj01110_r, adj01110_i
+            adj01111_r, adj01111_i, adj11101_r, adj11101_i = adj11101_r, adj11101_i, adj01111_r, adj01111_i
+            adj10111_r, adj10111_i, adj11110_r, adj11110_i = adj11110_r, adj11110_i, adj10111_r, adj10111_i
+
     return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
@@ -7616,7 +8030,7 @@ def _n_1q2q_pauli_rotation_sequence_on_5q_backward_kernel(
         adj10000_r, adj10000_i, adj10001_r, adj10001_i, adj10010_r, adj10010_i, adj10011_r, adj10011_i, \
         adj10100_r, adj10100_i, adj10101_r, adj10101_i, adj10110_r, adj10110_i, adj10111_r, adj10111_i, \
         adj11000_r, adj11000_i, adj11001_r, adj11001_i, adj11010_r, adj11010_i, adj11011_r, adj11011_i, \
-        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_v2(
+        adj11100_r, adj11100_i, adj11101_r, adj11101_i, adj11110_r, adj11110_i, adj11111_r, adj11111_i, grad_theta_real = _n_1q2q_pauli_rotation_sequence_on_5q_backward_device_faster_compile( #_n_1q2q_pauli_rotation_sequence_on_5q_backward_device(
             adj00000_r, adj00000_i, adj00001_r, adj00001_i, adj00010_r, adj00010_i, adj00011_r, adj00011_i,
             adj00100_r, adj00100_i, adj00101_r, adj00101_i, adj00110_r, adj00110_i, adj00111_r, adj00111_i,
             adj01000_r, adj01000_i, adj01001_r, adj01001_i, adj01010_r, adj01010_i, adj01011_r, adj01011_i,
@@ -7708,9 +8122,9 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:# or ==batch_size
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     gate_id_tensor = torch.tensor(gate_id_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
     len_flattend_theta = len(theta_tensor)
     # print(f"is_batched_flag: {is_batched_flag:b}, theta_list: {theta_list}")
@@ -7730,54 +8144,13 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward(
     output_grad_params_theta = torch.zeros( (n_gates, batch_size, ), device=final_state_vec.device, dtype=dtype)
     output_grad_params_theta_fp = output_grad_params_theta.contiguous().view(dtype)
     # stride_grad_params = output_grad_params_theta.stride(0)
+        
+    # block_size, warp_size = 256, 16 # Number of registers used in Backward: 128, Spill loads: 400
+    # block_size, warp_size = 256, 8 # Number of registers used in Backward: 255, Spill loads: 44
+    # block_size, warp_size = 128, 16 # Number of registers used in Backward: 128, Spill loads: 400
+    # block_size, warp_size = 128, 8 # Number of registers used in Backward: 255, Spill loads: 46
+    block_size, warp_size = 64, 8 # Number of registers used in Backward: 255, Spill loads: 46
 
-    # block_size, warp_size = get_block_and_warp_size(n_qubits)
-    # block_size, warp_size = 1024, 16
-    # block_size, warp_size = 512, 8
-    # block_size, warp_size = 256, 8
-    # block_size, warp_size = 128, 8 # Number of registers used in Backward: 255, Spill loads: 50
-    # block_size, warp_size = 128, 16 # Number of registers used in Backward: 128, Spill loads: 250
-    # block_size, warp_size = 64, 4 # Number of registers used in Backward: 255, Spill loads: 50
-    # block_size, warp_size = 128, 4 # Number of registers used in Backward: 255, Spill loads: 48
-    # block_size, warp_size = 128, 2 # Number of registers used in Backward: 40, Spill loads: 1194
-    # block_size, warp_size = 64, 2 # Number of registers used in Backward: 255, Spill loads: 48
-    # block_size, warp_size = 256, 8 # Number of registers used in Backward: 255, Spill loads: 48
-    
-    # block_size, warp_size = 1024, 8 # Number of registers used in Backward: 40, Spill loads: 2514
-    # block_size, warp_size = 1024, 4 # Number of registers used in Backward: 40, Spill loads: 6050
-    # block_size, warp_size = 512, 32 # Number of registers used in Backward: 64, Spill loads: 490
-    # block_size, warp_size = 512, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 512, 8 # Number of registers used in Backward: 40, Spill loads: 1072
-    # block_size, warp_size = 512, 4 # Number of registers used in Backward: 40, Spill loads: 2514
-    # block_size, warp_size = 256, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 256, 8 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 256, 4 # Number of registers used in Backward: 40, Spill loads: 1072
-    # block_size, warp_size = 128, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 128, 8 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 128, 4 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 128, 2 # Number of registers used in Backward: 40, Spill loads: 1066
-    # block_size, warp_size = 64, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 64, 8 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 64, 4 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 64, 2 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 32, 32 # Number of registers used in Backward: 64, Spill loads: 488
-    # block_size, warp_size = 32, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 32, 8 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 32, 4 # Number of registers used in Backward: 255, Spill loads: 150
-    # block_size, warp_size = 16, 32 # Number of registers used in Backward: 64, Spill loads: 490
-    # block_size, warp_size = 16, 16 # Number of registers used in Backward: 40, Spill loads: 616
-    # block_size, warp_size = 8, 32 # Number of registers used in Backward: 64, Spill loads: 490
-    # block_size, warp_size = 4, 32 # Number of registers used in Backward: 64, Spill loads: 490
-    # block_size, warp_size = 2, 32 # Number of registers used in Backward: 64, Spill loads: 470
-    # block_size, warp_size = 1, 32 # Number of registers used in Backward: 64, Spill loads: 460
-    
-    block_size, warp_size = 128, 8 # Number of registers used in Backward: 255, Spill loads: 72
-    block_size, warp_size = 128, 4 # Number of registers used in Backward: 255, Spill loads: 74
-    # block_size, warp_size = 128, 2 # Number of registers used in Backward: 40, Spill loads: 1100
-    block_size, warp_size = 256, 8 # Number of registers used in Backward: 255, Spill loads: 74
-    # block_size, warp_size = 64, 8 # Number of registers used in Backward: 255, Spill loads: 76
-    # block_size, warp_size = 64, 4 # Number of registers used in Backward: 255, Spill loads: 76
-    # block_size, warp_size = 64, 2 # Number of registers used in Backward: 255, Spill loads: 74
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
         grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
@@ -7801,10 +8174,12 @@ def get_n_1q2q_pauli_rotation_gate_sequence_on_5q_backward(
         BLOCK_SIZE=block_size, 
         num_warps=warp_size,
     )
-    print(f"Number of registers used in Backward: {triton_kernel.n_regs}")
-    print(f"Spill loads: {triton_kernel.n_spills}")
+    # print(f"Number of registers used in Backward: {triton_kernel.n_regs}, Spill loads: {triton_kernel.n_spills}")
     # with open(f'triton_PTX_{n_gates}gates_backward.ptx', 'w') as f:
     #     print(triton_kernel.asm['ptx'], file=f)
-    # print(f"grad theta just after backeard kernel: {output_grad_params_theta}")
-    # print(f"adjoint state: {output_adj_state}")
+    # from triton.tools.disasm import get_sass
+    # sass_code = get_sass(triton_kernel.asm['cubin'])
+    # with open(f'triton_SASS_{n_gates}gates_backward.sass', 'w') as f:
+    #     f.write(sass_code)
+
     return output_adj_state, output_grad_params_theta

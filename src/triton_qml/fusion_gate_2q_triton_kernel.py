@@ -266,20 +266,11 @@ def _apply_n_1q2q_pauli_rotation_on_2q_device(
     theta, 
     current_gate
 ):
-    if current_gate==0: # rx on t1
-        # U_i をロード
-        U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(theta)
-        # ゲートを適用
-        psi00_real, psi00_imag, psi01_real, psi01_imag, \
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate_on_t1(
-            psi00_real, psi00_imag, psi01_real, psi01_imag, 
-            psi10_real, psi10_imag, psi11_real, psi11_imag, 
-            U_00_real, U_00_imag, U_01_real, U_01_imag,
-            U_10_real, U_10_imag, U_11_real, U_11_imag
-        )
-    elif current_gate==1: # ry on t1
-        # U_i をロード
-        U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(theta)
+    if current_gate<=1: # rx, ry on t1
+        if current_gate==0: # rx on t1
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(theta)
+        else: # current_gate==1: # ry on t1
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(theta)
         # ゲートを適用
         psi00_real, psi00_imag, psi01_real, psi01_imag, \
         psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate_on_t1(
@@ -298,21 +289,11 @@ def _apply_n_1q2q_pauli_rotation_on_2q_device(
             psi10_real, psi10_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_11_real, U_11_imag
         )
-    elif current_gate==3: # rx on t2
-        # U_i をロード
-        U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(theta)
-        # ゲートを適用
-        psi00_real, psi00_imag, psi01_real, psi01_imag, \
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate_on_t2(
-            psi00_real, psi00_imag, psi01_real, psi01_imag, 
-            psi10_real, psi10_imag, psi11_real, psi11_imag, 
-            U_00_real, U_00_imag, U_01_real, U_01_imag,
-            U_10_real, U_10_imag, U_11_real, U_11_imag
-        )
-    elif current_gate==4: # ry on t2
-        # U_i をロード
-        U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(theta)
-        # ゲートを適用
+    elif current_gate<=4: # rx, ry on t2
+        if current_gate==3: # rx on t2
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(theta)
+        else: # current_gate==4 ry on t2
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(theta)
         psi00_real, psi00_imag, psi01_real, psi01_imag, \
         psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate_on_t2(
             psi00_real, psi00_imag, psi01_real, psi01_imag, 
@@ -330,24 +311,13 @@ def _apply_n_1q2q_pauli_rotation_on_2q_device(
             psi10_real, psi10_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_11_real, U_11_imag
         )
-    elif current_gate==6: # rxx
-        # U_i をロード
-        U00_real, U00_imag, U03_real, U03_imag, U11_real, U11_imag, U12_real, U12_imag, \
-        U21_real, U21_imag, U22_real, U22_imag, U30_real, U30_imag, U33_real, U33_imag = _create_Rxx_matrix(theta)
-        # ゲートを適用
-        psi00_real, psi00_imag, psi01_real, psi01_imag, \
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_2q_pauli_rotation_gate(
-            psi00_real, psi00_imag, psi01_real, psi01_imag, 
-            psi10_real, psi10_imag, psi11_real, psi11_imag, 
-            U00_real, U00_imag, U03_real, U03_imag,
-            U11_real, U11_imag, U12_real, U12_imag, 
-            U21_real, U21_imag, U22_real, U22_imag, 
-            U30_real, U30_imag, U33_real, U33_imag
-        )
-    elif current_gate==7: # ryy
-        # U_i をロード
-        U00_real, U00_imag, U03_real, U03_imag, U11_real, U11_imag, U12_real, U12_imag, \
-        U21_real, U21_imag, U22_real, U22_imag, U30_real, U30_imag, U33_real, U33_imag = _create_Ryy_matrix(theta)
+    elif current_gate<=7: # rxx, ryy
+        if current_gate==6: # rxx
+            U00_real, U00_imag, U03_real, U03_imag, U11_real, U11_imag, U12_real, U12_imag, \
+            U21_real, U21_imag, U22_real, U22_imag, U30_real, U30_imag, U33_real, U33_imag = _create_Rxx_matrix(theta)
+        else: # current_gate==7 # ryy
+            U00_real, U00_imag, U03_real, U03_imag, U11_real, U11_imag, U12_real, U12_imag, \
+            U21_real, U21_imag, U22_real, U22_imag, U30_real, U30_imag, U33_real, U33_imag = _create_Ryy_matrix(theta)
         # ゲートを適用
         psi00_real, psi00_imag, psi01_real, psi01_imag, \
         psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_2q_pauli_rotation_gate(

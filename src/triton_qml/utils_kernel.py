@@ -2,6 +2,16 @@ import torch
 import triton
 import triton.language as tl
 
+import triton.language as tl
+
+@triton.jit
+def fast_sin(x):
+    return tl.inline_asm_elementwise("sin.approx.ftz.f32 $0, $1;", "=f,f", [x], dtype=tl.float32, is_pure=True, pack=1)
+
+@triton.jit
+def fast_cos(x):
+    return tl.inline_asm_elementwise("cos.approx.ftz.f32 $0, $1;", "=f,f", [x], dtype=tl.float32, is_pure=True, pack=1)
+
 @triton.jit
 def _insert_zero(idx, t):
     # インデックス idx の下から t 番目の位置に '0' を1つ挿入する

@@ -1683,8 +1683,11 @@ def _apply_n_1q2q_pauli_rotation_on_5q_device(
     psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
     theta, current_gate_id, local_target1_id, local_target2_id
 ):
-    if current_gate_id==0: # Rx 
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0:
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+        else: # current_gate_id==1
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
         if local_target1_id==0: # acting on t0
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
@@ -1766,108 +1769,6 @@ def _apply_n_1q2q_pauli_rotation_on_5q_device(
                 U10_r, U10_i, U11_r, U11_i
             )
         else: # local_target_id==4
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-    elif current_gate_id==1: # Ry
-        U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
-        if local_target1_id==0: # acting on t0
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        elif local_target1_id==1: # acting on t1
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t1_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        elif local_target1_id==2: # acting on t2
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        elif local_target1_id==3: # acting on t3
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U01_r, U01_i,
-                U10_r, U10_i, U11_r, U11_i
-            )
-        else:
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
             psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
@@ -1984,234 +1885,14 @@ def _apply_n_1q2q_pauli_rotation_on_5q_device(
                 psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
                 U00_r, U00_i, U11_r, U11_i
             )
-    elif current_gate_id==6: # rxx
+    elif current_gate_id<=7: # rxx, ryy
         flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
-        if flag==3: # on t0t1, b011=3
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t1_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==5: # on t0t2, b101=5
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==9: # on t0t3, b1001=9
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==17: # on t0t4, b10001=17
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==6: # on t1t2, b0110=6
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t1t2_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==10: # on t1t3, b1010=10
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t1t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==18: # on t1t4, b10010=18
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t1t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==12: # on t2t3, b01100=12
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t2t3_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        elif flag==20: # on t2t4, b10100=20
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t2t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-        else: # if flag==24: # on t3t4, b11000=24
-            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
-            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
-            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
-            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
-            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
-            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
-            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t3t4_for_5q(
-                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
-                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
-                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
-                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
-                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
-                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
-                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
-                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
-                U00_r, U00_i, U03_r, U03_i,
-                U11_r, U11_i, U12_r, U12_i, 
-                U21_r, U21_i, U22_r, U22_i, 
-                U30_r, U30_i, U33_r, U33_i
-            )
-    elif current_gate_id==7: # ryy
-        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
-        U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
-        U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
+        if current_gate_id==6:
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
+        else: # current_gate_id==7
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
         if flag==3: # on t0t1, b011=3
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
@@ -2634,6 +2315,1470 @@ def _apply_n_1q2q_pauli_rotation_on_5q_device(
            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i
 
+#
+@triton.jit
+def _apply_n_1q2q_pauli_rotation_on_5q_device_v2(
+    psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+    psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+    psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+    psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+    psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+    psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+    psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+    psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+    theta, current_gate_id, local_target1_id, local_target2_id
+):
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0:
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+        else: # current_gate_id==1
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
+        # swap
+        if local_target1_id==1: # acting on t1
+            # swap between t0 and t1, ***10 and ***01, 
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_5q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U01_r, U01_i,
+            U10_r, U10_i, U11_r, U11_i
+        )
+        # re-swap
+        if local_target1_id==1: # acting on t1
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            # reswap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+    elif current_gate_id==2: # rz on t1
+        U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(theta)
+        # swap
+        if local_target1_id==1: # acting on t1
+            # swap between t0 and t1, ***10 and ***01
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_diag_gate_on_t0_for_5q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U11_r, U11_i
+        )
+        # re-swap
+        if local_target1_id==1: # acting on t1
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            # reswap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+    elif current_gate_id<=7: # rxx, ryy
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        if current_gate_id==6:
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
+        else: # current_gate_id==7
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
+        if flag<=12: # 3(b00011),5(b00101),6(b00110)
+            # swap
+            if flag==5: # 00101 -> 00011 swap **101
+                # **010<=>**100, **101<=>**011
+                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+                psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+                psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+                psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+                psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            elif flag==9: # 01001 -> 00011
+                # *1*00 <=> *0*10, *1*01 <=> *0*11
+                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            elif flag==6: # 00110 -> 00011
+                # **001, **010, **100, | **011, **101, **110
+                # **100, **001, **010, | **101, **110, **011
+                psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+                psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+                psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+                psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+                psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+                psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            elif flag==10: # 01010 -> 00011
+                # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+                # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+                psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+                psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+                psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+                psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            elif flag==12: # 01100 -> 00011
+                # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+                # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_pauli_rotation_on_t0t1_for_4q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t1_for_4q(
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+            # re-swap
+            if flag==5: # 00101 -> 00011 swap **101
+                # **010<=>**100, **101<=>**011
+                # re-swap
+                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+                psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+                psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+                psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+                psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            elif flag==6: # 00110 -> 00011
+                # **001, **010, **100, | **011, **101, **110
+                # **100, **001, **010, | **101, **110, **011
+                # re-swap
+                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+                psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+                psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+                psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+                psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            elif flag==9: # 01001 -> 00011
+                # *1*00 <=> *0*10, *1*01 <=> *0*11
+                # re-swap
+                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            elif flag==10: # 01010 -> 00011
+                # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+                # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+                # reswap
+                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+                psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+                psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            elif flag==12: # 01100 -> 00011
+                # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+                # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+                # re-swap
+                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==17: # on t0t4, b10001=17
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+        elif flag==18: # on t1t4, b10010=18
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t1t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+        elif flag==20: # on t2t4, b10100=20
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t2t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+        else: # if flag==24: # on t3t4, b11000=24
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t3t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U03_r, U03_i,
+                U11_r, U11_i, U12_r, U12_i, 
+                U21_r, U21_i, U22_r, U22_i, 
+                U30_r, U30_i, U33_r, U33_i
+            )
+    else: # if current_gate_id==8: # rzz
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i = _create_Rzz_diag_vec(theta)
+        if flag<=12: # 3(b00011),5(b00101),6(b00110)
+            # swap
+            if flag==5: # 00101 -> 00011 swap **101
+                # **010<=>**100, **101<=>**011
+                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+                psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+                psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+                psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+                psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            elif flag==9: # 01001 -> 00011
+                # *1*00 <=> *0*10, *1*01 <=> *0*11
+                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            elif flag==6: # 00110 -> 00011
+                # **001, **010, **100, | **011, **101, **110
+                # **100, **001, **010, | **101, **110, **011
+                psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+                psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+                psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+                psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+                psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+                psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            elif flag==10: # 01010 -> 00011
+                # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+                # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+                psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+                psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+                psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+                psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+            elif flag==12: # 01100 -> 00011
+                # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+                # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t1_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+            )
+            # re-swap
+            if flag==5: # 00101 -> 00011 swap **101
+                # **010<=>**100, **101<=>**011
+                # re-swap
+                psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+                psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+                psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+                psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+                psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+                psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+                psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+                psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+            elif flag==6: # 00110 -> 00011
+                # **001, **010, **100, | **011, **101, **110
+                # **100, **001, **010, | **101, **110, **011
+                # re-swap
+                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+                psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+                psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+                psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+                psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+                psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+                psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+            elif flag==9: # 01001 -> 00011
+                # *1*00 <=> *0*10, *1*01 <=> *0*11
+                # re-swap
+                psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+                psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+                psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+                psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+                psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+                psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+                psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+                psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+            elif flag==10: # 01010 -> 00011
+                # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+                # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+                # reswap
+                psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+                psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+                psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+                psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+                psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+                psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+            elif flag==12: # 01100 -> 00011
+                # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+                # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+                # re-swap
+                psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+                psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+                psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+                psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+                psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+                psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+                psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+                psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+                psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+                psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+                psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+                psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==17: # on t0t4, b10001=17
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+            )
+        elif flag==18: # on t1t4, b10010=18
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t1t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+            )
+        elif flag==20: # on t2t4, b10100=20
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t2t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+            )
+        else: # if flag==24: # on t3t4, b11000=24
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t3t4_for_5q(
+                psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+                psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+                psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+                psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+                psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+                psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+                psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+                psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+                U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+            )
+    return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+           psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+           psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+           psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+           psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+           psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+           psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+           psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i
+
+#
+@triton.jit
+def _apply_n_1q2q_pauli_rotation_on_5q_device_faster_compile(
+    psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+    psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+    psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+    psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+    psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+    psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+    psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+    psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+    theta, current_gate_id, local_target1_id, local_target2_id
+):
+    if current_gate_id<=1: # Rx, Ry
+        if current_gate_id==0:
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Rx_matrix(theta)
+        else: # current_gate_id==1
+            U00_r, U00_i, U01_r, U01_i, U10_r, U10_i, U11_r, U11_i = _create_Ry_matrix(theta)
+        # swap
+        if local_target1_id==1: # acting on t1
+            # swap between t0 and t1, ***10 and ***01, 
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_gate_on_t0_for_5q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U01_r, U01_i,
+            U10_r, U10_i, U11_r, U11_i
+        )
+        # re-swap
+        if local_target1_id==1: # acting on t1
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            # reswap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+    elif current_gate_id==2: # rz on t1
+        U00_r, U00_i, U11_r, U11_i = _create_Rz_diag_vec(theta)
+        # swap
+        if local_target1_id==1: # acting on t1
+            # swap between t0 and t1, ***10 and ***01
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_1q_diag_gate_on_t0_for_5q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U11_r, U11_i
+        )
+        # re-swap
+        if local_target1_id==1: # acting on t1
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi00001_r, psi00001_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00101_r, psi00101_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01101_r, psi01101_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11101_r, psi11101_i
+        elif local_target1_id==2:
+            # reswap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11001_r, psi11001_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif local_target1_id==3:
+            # reswap
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10101_r, psi10101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif local_target1_id==4:
+            # reswap
+            psi00001_r, psi00001_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i
+            psi00011_r, psi00011_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00101_r, psi00101_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i
+            psi00111_r, psi00111_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01001_r, psi01001_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i
+            psi01011_r, psi01011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01101_r, psi01101_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i
+            psi01111_r, psi01111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi01111_r, psi01111_i
+    elif current_gate_id<=7: # rxx, ryy
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        if current_gate_id==6:
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Rxx_matrix(theta)
+        else: # current_gate_id==7
+            U00_r, U00_i, U03_r, U03_i, U11_r, U11_i, U12_r, U12_i, \
+            U21_r, U21_i, U22_r, U22_i, U30_r, U30_i, U33_r, U33_i = _create_Ryy_matrix(theta)
+        # swap
+        if flag==5: # 00101 -> 00011 swap **101
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+        elif flag==9: # 01001 -> 00011
+            # *1*00 <=> *0*10, *1*01 <=> *0*11
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+        elif flag==17: # 10001 -> 00011
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+        elif flag==6: # 00110 -> 00011
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+            psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+            psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+            psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==10: # 01010 -> 00011
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==18: # 10010 -> 00011
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==12: # 01100 -> 00011
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==20: # 10100 -> 00011
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==24: # 11000 -> 00011
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_pauli_rotation_on_t0t1_for_5q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U03_r, U03_i,
+            U11_r, U11_i, U12_r, U12_i, 
+            U21_r, U21_i, U22_r, U22_i, 
+            U30_r, U30_i, U33_r, U33_i
+        )
+        # re-swap
+        if flag==5: # 00101 -> 00011 swap **101
+            # **010<=>**100, **101<=>**011
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+        elif flag==9: # 01001 -> 00011
+            # *1*00 <=> *0*10, *1*01 <=> *0*11
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+        elif flag==17: # 10001 -> 00011
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+        elif flag==6: # 00110 -> 00011
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==10: # 01010 -> 00011
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif flag==18: # 10010 -> 00011
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        elif flag==12: # 01100 -> 00011
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==20: # 10100 -> 00011
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==24: # 11000 -> 00011
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+    else: # if current_gate_id==8: # rzz
+        flag = (1<<local_target1_id)|(1<<local_target2_id) # used for Rxx, Ryy, Rzz
+        U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i = _create_Rzz_diag_vec(theta)
+        # swap
+        if flag==5: # 00101 -> 00011 swap **101
+            # **010<=>**100, **101<=>**011
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            # psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            # psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            # psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            # psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+        elif flag==9: # 01001 -> 00011
+            # *1*00 <=> *0*10, *1*01 <=> *0*11
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            # psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            # psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            # psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            # psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+        elif flag==17: # 10001 -> 00011
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+        elif flag==6: # 00110 -> 00011
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i
+            psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            # psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+            # psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+            # psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            # psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==10: # 01010 -> 00011
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            # psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            # psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            # psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            # psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==18: # 10010 -> 00011
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i = psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==12: # 01100 -> 00011
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            # psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            # psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            # psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            # psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            # psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            # psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==20: # 10100 -> 00011
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==24: # 11000 -> 00011
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+        psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+        psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+        psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i = _apply_2q_diag_on_t0t1_for_4q(
+            psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
+            psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
+            psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
+            psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, 
+            U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+        )
+        if flag==5: # 00101 -> 00011 swap **101
+            # **010<=>**100, **101<=>**011
+            # re-swap
+            psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            # swap
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+        elif flag==9: # 01001 -> 00011
+            # *1*00 <=> *0*10, *1*01 <=> *0*11
+            # re-swap
+            psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            # swap
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+        elif flag==6: # 00110 -> 00011
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            # re-swap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            # swap
+            psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i
+            psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==10: # 01010 -> 00011
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            # reswap
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            # swap
+            psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i
+        elif flag==12: # 01100 -> 00011
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            # re-swap
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            # swap
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+        psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+        psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_2q_diag_on_t0t1_for_4q(
+            psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i,
+            psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, 
+            psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i,
+            psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i, 
+            U00_r, U00_i, U11_r, U11_i, U22_r, U22_i, U33_r, U33_i
+        )
+        # re-swap
+        if flag==5: # 00101 -> 00011 swap **101
+            # **010<=>**100, **101<=>**011
+            # psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00010_r, psi00010_i
+            # psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01010_r, psi01010_i
+            # psi00101_r, psi00101_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi00101_r, psi00101_i
+            # psi01101_r, psi01101_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi01101_r, psi01101_i
+            psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10010_r, psi10010_i
+            psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11010_r, psi11010_i
+            psi10101_r, psi10101_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi10101_r, psi10101_i
+            psi11101_r, psi11101_i, psi11011_r, psi11011_i = psi11011_r, psi11011_i, psi11101_r, psi11101_i
+        elif flag==9: # 01001 -> 00011
+            # *1*00 <=> *0*10, *1*01 <=> *0*11
+            # psi01000_r, psi01000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi01000_r, psi01000_i
+            # psi01100_r, psi01100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi01100_r, psi01100_i
+            # psi01001_r, psi01001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi01001_r, psi01001_i
+            # psi01101_r, psi01101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi01101_r, psi01101_i
+            psi11000_r, psi11000_i, psi10010_r, psi10010_i = psi10010_r, psi10010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi11100_r, psi11100_i
+            psi11001_r, psi11001_i, psi10011_r, psi10011_i = psi10011_r, psi10011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi10111_r, psi10111_i = psi10111_r, psi10111_i, psi11101_r, psi11101_i
+        elif flag==17: # 10001 -> 00011
+            # 1**01 -> 0**11, 1**00 -> 0**10
+            psi10000_r, psi10000_i, psi00010_r, psi00010_i = psi00010_r, psi00010_i, psi10000_r, psi10000_i
+            psi10100_r, psi10100_i, psi00110_r, psi00110_i = psi00110_r, psi00110_i, psi10100_r, psi10100_i
+            psi11000_r, psi11000_i, psi01010_r, psi01010_i = psi01010_r, psi01010_i, psi11000_r, psi11000_i
+            psi11100_r, psi11100_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi11100_r, psi11100_i
+            psi10001_r, psi10001_i, psi00011_r, psi00011_i = psi00011_r, psi00011_i, psi10001_r, psi10001_i
+            psi10101_r, psi10101_i, psi00111_r, psi00111_i = psi00111_r, psi00111_i, psi10101_r, psi10101_i
+            psi11001_r, psi11001_i, psi01011_r, psi01011_i = psi01011_r, psi01011_i, psi11001_r, psi11001_i
+            psi11101_r, psi11101_i, psi01111_r, psi01111_i = psi01111_r, psi01111_i, psi11101_r, psi11101_i
+        elif flag==6: # 00110 -> 00011
+            # **001, **010, **100, | **011, **101, **110
+            # **100, **001, **010, | **101, **110, **011
+            # psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            # psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            # psi00011_r, psi00011_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i = psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00011_r, psi00011_i
+            # psi01011_r, psi01011_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i
+            psi10011_r, psi10011_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi11011_r, psi11011_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==10: # 01010 -> 00011
+            # *0*01, *0*10, *1*00, | *0*11, *1*01, *1*10
+            # *1*00, *0*01, *0*10, | *1*01, *1*10, *0*11
+            # psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            # psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            # psi00011_r, psi00011_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i = psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi00011_r, psi00011_i
+            # psi00111_r, psi00111_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i = psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi00111_r, psi00111_i
+            psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i
+            psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i
+            psi10011_r, psi10011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi10111_r, psi10111_i
+        elif flag==18: # 10010 -> 00011
+            # 0**01, 0**10, 1**00, | 0**11, 1**01, 1**10
+            # 1**00, 0**01, 0**10, | 1**01, 1**10, 0**11
+            psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i
+            psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i
+            psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i
+            psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i
+            psi00011_r, psi00011_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i = psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi00011_r, psi00011_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i = psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi00111_r, psi00111_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i = psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi01011_r, psi01011_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i = psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi01111_r, psi01111_i
+        elif flag==12: # 01100 -> 00011
+            # *0001, *0100, | *0010, *1000, | *0011, *1100, | *0110, *1001, | *0111, *1101, | *1011, *1110
+            # *0100, *0001, | *1000, *0010, | *1100, *0011, | *1001, *0110, | *1101, *0111, | *1110, *1011
+            # psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            # psi00010_r, psi00010_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00010_r, psi00010_i
+            # psi00011_r, psi00011_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00011_r, psi00011_i
+            # psi00110_r, psi00110_i, psi01001_r, psi01001_i = psi01001_r, psi01001_i, psi00110_r, psi00110_i
+            # psi00111_r, psi00111_i, psi01101_r, psi01101_i = psi01101_r, psi01101_i, psi00111_r, psi00111_i
+            # psi01011_r, psi01011_i, psi01110_r, psi01110_i = psi01110_r, psi01110_i, psi01011_r, psi01011_i
+            psi10001_r, psi10001_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi10001_r, psi10001_i
+            psi10010_r, psi10010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi10010_r, psi10010_i
+            psi10011_r, psi10011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi10011_r, psi10011_i
+            psi10110_r, psi10110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi10110_r, psi10110_i
+            psi10111_r, psi10111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi10111_r, psi10111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==20: # 10100 -> 00011
+            # 0*001, 0*100, | 0*010, 1*000, | 0*011, 1*100, | 0*110, 1*001, | 0*111, 1*101, | 1*011, 1*110
+            # 0*100, 0*001, | 1*000, 0*010, | 1*100, 0*011, | 1*001, 0*110, | 1*101, 0*111, | 1*110, 1*011
+            psi00001_r, psi00001_i, psi00100_r, psi00100_i = psi00100_r, psi00100_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00011_r, psi00011_i
+            psi00110_r, psi00110_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi00111_r, psi00111_i
+            psi10011_r, psi10011_i, psi10110_r, psi10110_i = psi10110_r, psi10110_i, psi10011_r, psi10011_i
+            psi01001_r, psi01001_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi01001_r, psi01001_i
+            psi01010_r, psi01010_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi01011_r, psi01011_i
+            psi01110_r, psi01110_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi11011_r, psi11011_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi11011_r, psi11011_i
+        elif flag==24: # 11000 -> 00011
+            # 00*01, 01*00, | 00*10, 10*00, | 00*11, 11*00, | 01*10, 10*01, | 01*11, 11*01, | 10*11, 11*10
+            # 01*00, 00*01, | 10*00, 00*10, | 11*00, 00*11, | 10*01, 01*10, | 11*01, 01*11, | 11*10, 10*11
+            psi00001_r, psi00001_i, psi01000_r, psi01000_i = psi01000_r, psi01000_i, psi00001_r, psi00001_i
+            psi00010_r, psi00010_i, psi10000_r, psi10000_i = psi10000_r, psi10000_i, psi00010_r, psi00010_i
+            psi00011_r, psi00011_i, psi11000_r, psi11000_i = psi11000_r, psi11000_i, psi00011_r, psi00011_i
+            psi01010_r, psi01010_i, psi10001_r, psi10001_i = psi10001_r, psi10001_i, psi01010_r, psi01010_i
+            psi01011_r, psi01011_i, psi11001_r, psi11001_i = psi11001_r, psi11001_i, psi01011_r, psi01011_i
+            psi10011_r, psi10011_i, psi11010_r, psi11010_i = psi11010_r, psi11010_i, psi10011_r, psi10011_i
+            psi00101_r, psi00101_i, psi01100_r, psi01100_i = psi01100_r, psi01100_i, psi00101_r, psi00101_i
+            psi00110_r, psi00110_i, psi10100_r, psi10100_i = psi10100_r, psi10100_i, psi00110_r, psi00110_i
+            psi00111_r, psi00111_i, psi11100_r, psi11100_i = psi11100_r, psi11100_i, psi00111_r, psi00111_i
+            psi01110_r, psi01110_i, psi10101_r, psi10101_i = psi10101_r, psi10101_i, psi01110_r, psi01110_i
+            psi01111_r, psi01111_i, psi11101_r, psi11101_i = psi11101_r, psi11101_i, psi01111_r, psi01111_i
+            psi10111_r, psi10111_i, psi11110_r, psi11110_i = psi11110_r, psi11110_i, psi10111_r, psi10111_i
+    return psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
+           psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
+           psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
+           psi01100_r, psi01100_i, psi01101_r, psi01101_i, psi01110_r, psi01110_i, psi01111_r, psi01111_i, \
+           psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
+           psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
+           psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
+           psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i
 
 
 @triton.jit
@@ -2783,7 +3928,7 @@ def _apply_n_consecutive_1q2q_pauli_rotation_gates_on_5q_kernel(
 
         current_gate_id = current_raw_gate_id & 255 # b1111 1111=bFF=255
         local_target1_id = (current_raw_gate_id >> 8) & 255
-        local_target2_id = current_raw_gate_id >> 16
+        local_target2_id = (current_raw_gate_id >> 16) & 255
         psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i, \
         psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, \
         psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i, \
@@ -2791,7 +3936,7 @@ def _apply_n_consecutive_1q2q_pauli_rotation_gates_on_5q_kernel(
         psi10000_r, psi10000_i, psi10001_r, psi10001_i, psi10010_r, psi10010_i, psi10011_r, psi10011_i, \
         psi10100_r, psi10100_i, psi10101_r, psi10101_i, psi10110_r, psi10110_i, psi10111_r, psi10111_i, \
         psi11000_r, psi11000_i, psi11001_r, psi11001_i, psi11010_r, psi11010_i, psi11011_r, psi11011_i, \
-        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_n_1q2q_pauli_rotation_on_5q_device(
+        psi11100_r, psi11100_i, psi11101_r, psi11101_i, psi11110_r, psi11110_i, psi11111_r, psi11111_i  = _apply_n_1q2q_pauli_rotation_on_5q_device_faster_compile(
             psi00000_r, psi00000_i, psi00001_r, psi00001_i, psi00010_r, psi00010_i, psi00011_r, psi00011_i,
             psi00100_r, psi00100_i, psi00101_r, psi00101_i, psi00110_r, psi00110_i, psi00111_r, psi00111_i, 
             psi01000_r, psi01000_i, psi01001_r, psi01001_i, psi01010_r, psi01010_i, psi01011_r, psi01011_i,
@@ -2923,9 +4068,9 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton(
 
     is_batched_flag = 0
     for i, theta_i in enumerate(theta_list):
-        if len(theta_i)>1:
+        if getattr(theta_i, 'ndim', 0) > 0 and len(theta_i) == batch_size:
             is_batched_flag |= (1<<i)
-    theta_tensor = torch.cat(theta_list).contiguous()
+    theta_tensor = torch.cat([t.flatten() for t in theta_list]).contiguous()
     raw_gate_id_tensor = torch.tensor(raw_gate_id_list, device=state_vec.device, dtype=torch.int32).contiguous()
     
     state_vec_materialized = state_vec.resolve_conj()
@@ -2936,37 +4081,11 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton(
         state_vec_fp = state_vec_materialized.view(torch.float64)
         output_fp = output_vec.view(torch.float64)
     
-    # block_size, warp_size = get_block_and_warp_size(n_qubits)
-    # block_size, warp_size = 1024, 16 # Number of registers used in Forward: 128, Spill loads: 320
-    # block_size, warp_size = 1024, 8 # Number of registers used in Forward: 40, Spill loads: 1386
-    # block_size, warp_size = 1024, 4 # Number of registers used in Forward: 40, Spill loads: 2808
-    # block_size, warp_size = 512, 32 # Number of registers used in Forward: 64, Spill loads: 170
-    # block_size, warp_size = 512, 16 # Number of registers used in Forward: 128, Spill loads: 48
-    # block_size, warp_size = 512, 8 # Number of registers used in Forward: 255, Spill loads: 88
-    # block_size, warp_size = 512, 4 # Number of registers used in Forward: 40, Spill loads: 1386
-    # block_size, warp_size = 256, 32 # Number of registers used in Forward: 64, Spill loads: 170
-    # block_size, warp_size = 256, 16 # Number of registers used in Forward: 128, Spill loads: 50
-    # block_size, warp_size = 256, 8 # Number of registers used in Forward: 128, Spill loads: 48
-    # block_size, warp_size = 256, 4 # Number of registers used in Forward: 255, Spill loads: 88
-    # block_size, warp_size = 128, 16 # Number of registers used in Forward: 128, Spill loads: 50
-    # block_size, warp_size = 128, 8 # Number of registers used in Forward: 238, Spill loads: 8
-    # block_size, warp_size = 128, 4 # Number of registers used in Forward: 168, Spill loads: 8
-    # block_size, warp_size = 128, 2 # Number of registers used in Forward: 255, Spill loads: 88
-    # block_size, warp_size = 64, 16 # Number of registers used in Forward: 128, Spill loads: 50
-    # block_size, warp_size = 64, 8 # Number of registers used in Forward: 238, Spill loads: 8
-    # block_size, warp_size = 64, 4 # Number of registers used in Forward: 238, Spill loads: 8
-    # block_size, warp_size = 64, 2 # Number of registers used in Forward: 168, Spill loads: 8
-    # block_size, warp_size = 64, 1 # Number of registers used in Forward: 255, Spill loads: 88
-    # block_size, warp_size = 32, 16 # Number of registers used in Forward: 128, Spill loads: 50
-    # block_size, warp_size = 32, 8 # Number of registers used in Forward: 238, Spill loads: 8
-    # block_size, warp_size = 32, 4 # Number of registers used in Forward: 238, Spill loads: 8
-    # block_size, warp_size = 32, 2 # Number of registers used in Forward: 238, Spill loads: 8
+    # block_size, warp_size = 256, 16 # Number of registers used in Forward: 128, Spill loads: 106
+    block_size, warp_size = 256, 8 # Number of registers used in Forward: 255, Spill loads: 8
+    # block_size, warp_size = 128, 8 # Number of registers used in Forward: 255, Spill loads: 8
+    # block_size, warp_size = 128, 4 # Number of registers used in Forward: 255, Spill loads: 8
     
-    
-    # block_size, warp_size = 512, 16 # Number of registers used in Forward: 128, Spill loads: 48
-    # block_size, warp_size = 256, 8 # Number of registers used in Forward: 128, Spill loads: 48
-    block_size, warp_size = 128, 4 # Number of registers used in Forward: 168, Spill loads: 8
-    # block_size, warp_size = 64, 2 # Number of registers used in Forward: 168, Spill loads: 8
     
     flag_swap_axis = False if n_qubits<=15 else True
     if flag_swap_axis:
@@ -2989,7 +4108,5 @@ def functional_apply_n_1q2q_pauli_rotation_gate_sequence_on_5q_triton(
         IN_PLACE=in_place,
         num_warps=warp_size, 
     )
-    # print(f"Number of registers used in Forward: {triton_kernel.n_regs}")
-    # print(f"Spill loads: {triton_kernel.n_spills}")
+    # print(f"Number of registers used in Forward: {triton_kernel.n_regs}, Spill loads: {triton_kernel.n_spills}")
     return output_vec
-

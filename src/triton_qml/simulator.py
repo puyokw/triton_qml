@@ -889,7 +889,18 @@ class FunctionalQuantumSimulator(QuantumSimulatorBase):
         gate_params_list = [self._validate_and_cast_theta(p, "apply_single_qubit_gate_sequence") for p in gate_params_list]
         return self.backend.apply_single_qubit_gate_sequence(state_vec, gate_name_list, target_qubit, gate_params_list)
     
-    def apply_1q2q_pauli_rotation_gate_sequence(self, state_vec: Tensor, gate_name_list: list[str], target_qubit_list: list[int | list[int]], gate_params_list) -> Tensor:
+    # def apply_1q2q_pauli_rotation_gate_sequence(self, state_vec: Tensor, gate_name_list: list[str], target_qubit_list: list[int | list[int]], gate_params_list) -> Tensor:
+    #     gate_params_list = [self._validate_and_cast_theta(p, "apply_1q2q_pauli_rotation_gate_sequence") for p in gate_params_list]
+    #     return self.backend.apply_1q2q_pauli_rotation_gate_sequence(state_vec, gate_name_list, target_qubit_list, gate_params_list)
+
+    def apply_1q2q_pauli_rotation_gate_sequence(self, state_vec, operations):
+        '''
+            an example of "operations": [['rx', 0, theta], ['ry',1,phi]]
+        '''
+        gate_name_list = [op[0] for op in operations]
+        target_qubit_list = [op[1] for op in operations]
+        gate_params_list = [op[2] for op in operations]
+        
         gate_params_list = [self._validate_and_cast_theta(p, "apply_1q2q_pauli_rotation_gate_sequence") for p in gate_params_list]
         return self.backend.apply_1q2q_pauli_rotation_gate_sequence(state_vec, gate_name_list, target_qubit_list, gate_params_list)
 
@@ -908,10 +919,22 @@ class FunctionalQuantumSimulator(QuantumSimulatorBase):
         gate_params_list = [self._validate_and_cast_theta(theta, "apply_fused_four_qubit_block") for theta in gate_params_list]
         return self.backend.apply_fused_four_qubit_block(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)
     
-    def apply_fused_gates(self, state_vec: Tensor, gate_name_list: list[str],
-                                    control_and_target_qubit_list: list[int | list[int]], gate_params_list) -> torch.Tensor:
+    # def apply_fused_gates(self, state_vec: Tensor, gate_name_list: list[str],
+    #                                 control_and_target_qubit_list: list[int | list[int]], gate_params_list) -> torch.Tensor:
+    #     gate_params_list = [self._validate_and_cast_theta(theta, "apply_fused_gates") for theta in gate_params_list]
+    #     return self.backend.apply_fused_gates(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)
+
+    def apply_fused_gates(self, state_vec: Tensor, operations) -> torch.Tensor:
+        '''
+            an example of "operations": [['rx', 0, theta], ['t', 1], ['ry',2,phi], ['cnot', [1,2]]]
+        '''
+        gate_name_list = [op[0] for op in operations]
+        control_and_target_qubit_list = [op[1] for op in operations]
+        gate_params_list = [op[2] for op in operations if len(op) > 2]
+
         gate_params_list = [self._validate_and_cast_theta(theta, "apply_fused_gates") for theta in gate_params_list]
-        return self.backend.apply_fused_gates(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)
+        return self.backend.apply_fused_gates(state_vec, gate_name_list, control_and_target_qubit_list, gate_params_list)        
+
 
     def calc_exp_val(self, state_vec: Tensor, observable: str) -> Tensor:
         assert self.n_qubits==len(observable)
