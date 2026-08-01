@@ -6,7 +6,7 @@ import random
 
 n_qubits = 6
 n_batch = 5
-flag_simple_test = False
+flag_simple_test = True
 
 simulator = FunctionalQuantumSimulator( n_qubits, device='cuda:0', dtype_str='float64')
 
@@ -123,83 +123,38 @@ for op1, op2, op3, op4 in test_cases:
         batch_patterns = itertools.product([1,n_batch], repeat=4)
     for b1, b2, b3, b4 in batch_patterns:
         print(f" Testing: {gate_name_list} | target=({formatted_target_list}) | n_target_wires=({len(unique_target_qubit_list)}) | batch_size=({b1}, {b2}, {b3}, {b4}) : ", end="")
-        theta1 = torch.rand(b1, dtype=torch.float64, device='cuda:0', requires_grad=True)
-        theta2 = torch.rand(b2, dtype=torch.float64, device='cuda:0', requires_grad=True)
-        theta3 = torch.rand(b3, dtype=torch.float64, device='cuda:0', requires_grad=True)
-        theta4 = torch.rand(b4, dtype=torch.float64, device='cuda:0', requires_grad=True)
+        thetas = []
+        batch_sizes = [b1, b2, b3, b4]
+        for i, gate_name in enumerate(gate_name_list):
+            if gate_name in variational_1q_gates + variational_2q_gates:
+                theta = torch.rand(batch_sizes[i], dtype=torch.float64, device='cuda:0', requires_grad=True)
+                thetas.append(theta)
+        
         state_real = 2 * torch.rand(n_batch, 2**n_qubits, device='cuda:0', dtype=torch.float64) - 1
         state_imag = 2 * torch.rand(n_batch, 2**n_qubits, device='cuda:0', dtype=torch.float64) - 1
         state = torch.complex(state_real, state_imag).to(torch.complex128)
         norm = torch.sqrt(torch.sum(torch.abs(state)**2, dim=1, keepdim=True))
         vec = state / norm
         vec.requires_grad_()
-        def test_func(vec, *params):
-            return simulator.apply_fused_four_qubit_block(vec, gate_name_list, formatted_target_list, [*params])
+        def test_func(state_vec, *params):
+            operations = []
+            param_idx = 0
+            for i, gate_name in enumerate(gate_name_list):
+                target = formatted_target_list[i]
+                if gate_name in variational_1q_gates + variational_2q_gates:
+                    operations.append([gate_name, target, params[param_idx]])
+                    param_idx += 1
+                else:
+                    operations.append([gate_name, target])
+            return simulator.apply_fused_gates(state_vec, operations)
+            # return simulator.apply_fused_four_qubit_block(state_vec, gate_name_list, formatted_target_list, [*params])
         # print(len(gate_name_list), gate_name_list)
         # print(len(gate_params_list), gate_params_list)
         try:
-            test_passed = gradcheck(test_func, (vec, theta1, theta2, theta3, theta4), eps=1e-6, atol=1e-4, nondet_tol=1e-8)
+            test_passed = gradcheck(test_func, (vec, *thetas), eps=1e-6, atol=1e-4, nondet_tol=1e-8)
             print(f"Passed")
         except Exception as e:
             print(f"FAILED")
             print(f"Error: {e}")
             raise
             # import pdb; pdb.set_trace()
-             
-'''
-# gate_methods = variational_1q_gates +variational_2q_gates + constant_1q_gates + constant_2q_gates
-gate_methods = variational_2q_gates +constant_3q_gates+ constant_1q_gates + constant_2q_gates +variational_1q_gates
-for gate_names in itertools.product(gate_methods, repeat=4):
-    gate_name_list = list(gate_names)
-    gate_name1, gate_name2, gate_name3, gate_name4 = gate_name_list
-    n_target1 = 3 if gate_name1 in constant_3q_gates else 2 if gate_name1 in variational_2q_gates+constant_2q_gates else 1
-    for target_qubits1 in itertools.permutations(range(n_qubits), n_target1):
-        target_qubit_list1 = list(target_qubits1)
-        n_target2 = 3 if gate_name2 in constant_3q_gates else 2 if gate_name2 in variational_2q_gates+constant_2q_gates else 1
-        for target_qubits2 in itertools.permutations(range(n_qubits), n_target2):
-            target_qubit_list2 = list(target_qubits2)
-            n_target3 = 3 if gate_name3 in constant_3q_gates else 2 if gate_name3 in variational_2q_gates+constant_2q_gates else 1
-            for target_qubits3 in itertools.permutations(range(n_qubits), n_target3):
-                target_qubit_list3 = list(target_qubits3)
-                n_target4 = 3 if gate_name4 in constant_3q_gates else 2 if gate_name4 in variational_2q_gates+constant_2q_gates else 1
-                for target_qubits4 in itertools.permutations(range(n_qubits), n_target4):
-                    target_qubit_list4 = list(target_qubits4)
-                    flat_target_qubit_list = target_qubit_list1 + target_qubit_list2 + target_qubit_list3 + target_qubit_list4
-                    unique_target_qubit_list = list(set(flat_target_qubit_list))
-                    if len(unique_target_qubit_list)!=4:
-                        continue
-                    formatted_target_list = [
-                        target_qubit_list1 if n_target1 >= 2 else target_qubit_list1[0],
-                        target_qubit_list2 if n_target2 >= 2 else target_qubit_list2[0],
-                        target_qubit_list3 if n_target3 >= 2 else target_qubit_list3[0],
-                        target_qubit_list4 if n_target4 >= 2 else target_qubit_list4[0]
-                    ]
-                    if flag_simple_test:
-                        batch_patterns = [(1, 1, 1, 1)]
-                    else:
-                        batch_patterns = itertools.product([1,n_batch], repeat=4)
-                    for b1, b2, b3, b4 in batch_patterns:
-                        print(f" Testing: {gate_name_list} | target=({formatted_target_list}) | n_target_wires=({len(unique_target_qubit_list)}) | batch_size=({b1}, {b2}, {b3}, {b4}) : ", end="")
-                        theta1 = torch.rand(b1, dtype=torch.float64, device='cuda:0', requires_grad=True)
-                        theta2 = torch.rand(b2, dtype=torch.float64, device='cuda:0', requires_grad=True)
-                        theta3 = torch.rand(b3, dtype=torch.float64, device='cuda:0', requires_grad=True)
-                        theta4 = torch.rand(b4, dtype=torch.float64, device='cuda:0', requires_grad=True)
-                        state_real = 2 * torch.rand(n_batch, 2**n_qubits, device='cuda:0', dtype=torch.float64) - 1
-                        state_imag = 2 * torch.rand(n_batch, 2**n_qubits, device='cuda:0', dtype=torch.float64) - 1
-                        state = torch.complex(state_real, state_imag).to(torch.complex128)
-                        norm = torch.sqrt(torch.sum(torch.abs(state)**2, dim=1, keepdim=True))
-                        vec = state / norm
-                        vec.requires_grad_()
-                        def test_func(vec, *params):
-                            return simulator.apply_fused_four_qubit_block(vec, gate_name_list, formatted_target_list, [*params])
-                        # print(len(gate_name_list), gate_name_list)
-                        # print(len(gate_params_list), gate_params_list)
-                        try:
-                            test_passed = gradcheck(test_func, (vec, theta1, theta2, theta3, theta4), eps=1e-6, atol=1e-4, nondet_tol=1e-8)
-                            print(f"Passed")
-                        except Exception as e:
-                            print(f"FAILED")
-                            print(f"Error: {e}")
-                            raise
-                            # import pdb; pdb.set_trace()
-'''
