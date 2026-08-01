@@ -60,9 +60,15 @@ state_vec = simulator.apply_fused_cz_gate(state_vec, [[0,1],[1,2],[2,3],[3,1]])
 # --- Fused 1q and 2q Pauli rotation gates ---(up to 4qubit wires)
 state_vec = simulator.apply_1q2q_pauli_rotation_gate_sequence(
     state_vec, 
-    ['rx', 'ry', 'rz', 'rxx', 'ryy', 'rzz'], 
-    [   0,    1,    2, [0,1], [2,3], [1,2]], 
-    [theta[3], theta[4], theta[5], theta[6], theta[7], theta[8]])
+    [
+        ['rx', 0, theta[3]],
+        ['ry', 1, theta[4]],
+        ['rz', 2, theta[5]],
+        ['rxx', [0,1], theta[6]],
+        ['ryy', [2,3], theta[7]],
+        ['rzz', [1,2], theta[8]]
+    ]
+)
 
 # --- Fused gate ---(up to 4qubit wires)
 # this gate can use
@@ -72,12 +78,18 @@ state_vec = simulator.apply_1q2q_pauli_rotation_gate_sequence(
 # x, y, z, s, sdag, t, tdag, h, sqrtx, sqrtxdag, 
 # cnot(cx), cz, swap,
 # ccx
-# this function often takes longer compile time than "apply_1q2q_pauli_rotation_gate_sequence". 
+# this function often takes longer compile time than "apply_1q2q_pauli_rotation_gate_sequence", 
+# especially during the backward path. 
 state_vec = simulator.apply_fused_gates(
-    state_vec,  
-    ["rx", "ryy", "crz", "x", "cnot",   "ccx"], 
-    [   0, [0,1], [2,3],   3,  [1,2], [3,2,1]], 
-    [theta[9], theta[10], theta[11]]  # x, cnot, and ccx do not have variational parameters
+    state_vec, 
+    [
+        ["rx", 0, theta[9]],
+        ["ryy", [0,1], theta[10]], 
+        ["crz", [2,3], theta[11]], 
+        ["x", 3], 
+        ["cnot", [1,2]],
+        ["ccx", [3,2,1]]
+    ]
 )
 
 # fused cnot gate is also available 
