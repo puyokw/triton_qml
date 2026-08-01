@@ -2,11 +2,7 @@ import torch
 import triton
 import triton.testing
 from triton_qml.gate_triton_autograd import GATE_MATRIX_BUILDERS, GATE_DERIVATIVES
-from triton_qml.fusion_gate_triton_backward_kernel import (
-    get_fused_2qubit_block_backward_kernel_backward, get_fused_2qubit_block_backward_triton, 
-    get_fused_2qubit_block_backward_triton_v2, get_fused_two_qubit_block_backward_triton_v3, 
-    get_fused_three_qubit_block_backward_triton
-)
+from triton_qml.fusion_gate_triton_backward_kernel import get_n_single_qubit_gate_sequence_backward_v2
 from triton_qml.gate_triton_kernel import functional_apply_gate_triton
 
 import pandas as pd
@@ -29,26 +25,33 @@ def run_benchmark(n_qubits, n_fusion_gates, implementation_func, implementation_
     state_vec = torch.randn(batch_size, state_vec_dim, dtype=dtype, device=device)
     grad_output = torch.randn(batch_size, state_vec_dim, dtype=dtype, device=device)
 
-    U1_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
-    dU1_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
-    U2_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
-    dU2_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
-    U3_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
-    dU3_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates//2)]
+    gate_dict = ['rx', 'ry', 'rz']
+    rnd_tensor = torch.randn(n_fusion_gates, device=device)
+    U_list = []
+    dU_list = []
+    for i in range(n_fusion_gates):
+        U_list.append( GATE_MATRIX_BUILDERS[gate_dict[i%3]](rnd_tensor[i]) )
+        dU_list.append( GATE_DERIVATIVES[gate_dict[i%3]](rnd_tensor[i]) )
 
+    # U_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates)]
+    # dU_list = [torch.randn(2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates)]
 
-    # 実行する関数
-    # func_to_run = lambda: implementation_func(state_vec, grad_output, U1_list, dU1_list, U2_list, dU2_list, U3_list, dU3_list, n_qubits, 0, 2, 3)
-    # keep t3>t2>t1
-    def func_to_run():
-        for t3 in range(n_qubits):
-            for t2 in range(t3):
-                for t1 in range(t2):
-                    implementation_func(state_vec, grad_output, U1_list, dU1_list, U2_list, dU2_list, U3_list, dU3_list, n_qubits, t1, t2, t3)
-    
-    # 時間測定
-    quantiles = [0.5, 0.2, 0.8]
-    ms, min_ms, max_ms = triton.testing.do_bench(func_to_run, quantiles=quantiles, rep=1000)
+    # U_list  = [torch.randn(batch_size, 2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates)]
+    # dU_list = [torch.randn(batch_size, 2, 2, dtype=dtype, device=device) for _ in range(n_fusion_gates)]
+
+    # func_to_run = lambda: get_n_single_qubit_gate_sequence_backward(state_vec, grad_output, U_list, dU_list, n_qubits, 0)
+    if implementation_name=="New Backward (Fused)":
+        # func_to_run = lambda: implementation_func(state_vec, grad_output, *U_list, *dU_list, n_qubits, 0)
+        def func_to_run():
+            for target in range(n_qubits):
+                implementation_func(state_vec, grad_output, *U_list, *dU_list, n_qubits, target)
+    else:
+        # func_to_run = lambda: implementation_func(state_vec, grad_output, U_list, dU_list, n_qubits, 0)
+        def func_to_run():
+            for target in range(n_qubits):
+                implementation_func(state_vec, grad_output, U_list, dU_list, n_qubits, target)
+
+    ms = triton.testing.do_bench(func_to_run, rep=1000, return_mode="median")
 
     # メモリ測定
     torch.cuda.reset_peak_memory_stats(device)
@@ -56,25 +59,25 @@ def run_benchmark(n_qubits, n_fusion_gates, implementation_func, implementation_
     func_to_run()
     torch.cuda.synchronize(device)
     peak_mem_mb = torch.cuda.max_memory_allocated(device) / 1e6
-    n_conb = n_qubits*(n_qubits-1)*(n_qubits-2)/6
-    avg_time_per_qubit = ms / n_conb
+    avg_time_per_qubit = ms / n_qubits
+    
     return {"Time (ms)": avg_time_per_qubit, "Time/gate (ms)": avg_time_per_qubit/n_fusion_gates, "Peak Memory (MB)": peak_mem_mb}
 
 # --- メインの実行部分 ---
 
 # 比較したい実装を辞書にまとめる
 implementations = {
-    "New Backward (general)": get_fused_three_qubit_block_backward_triton,
+    "New Backward (general v2)": get_n_single_qubit_gate_sequence_backward_v2,
 }
 
 # 試したいqubit数のリスト
 n_qubits_list = [20]
-n_fusion_list = [i for i in range(3,21+1,3)]
+n_fusion_list = [i for i in range(1,20+1)]
 # 結果を格納するためのリスト
 results_list = []
 
 print("Running benchmarks...")
-
+# ループを回してベンチマークを実行
 for n_qubits in n_qubits_list:
     for n_fusion_gates in n_fusion_list:
         for name, func in implementations.items():
@@ -95,5 +98,5 @@ df = df[["n_qubits", "n_fusion_gates", "Implementation", "Time (ms)", "Time/gate
 # 結果を綺麗に表示
 print("\n--- Full Benchmark: Time & Memory ---")
 print(df.to_string(index=False))
-df.to_csv(f"benchmark_{current_device_name}_bwd_n_three_qubit_block_gates.csv", index=False)
+df.to_csv(f"benchmark_{current_device_name}_bwd_n_gates.csv", index=False)
 

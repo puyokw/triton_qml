@@ -37,6 +37,49 @@ def _create_Rz_matrix(theta: Tensor) -> Tensor:
         Rz_mat = torch.diag_embed(diag_vec)
     return Rz_mat.to(complex_dtype)
 
+def _create_Rxx_matrix(theta: Tensor) -> Tensor:
+    complex_dtype = _get_complex_dtype(theta)
+    c = torch.cos(theta / 2).unsqueeze(-1).unsqueeze(-1)
+    s = torch.sin(theta / 2).unsqueeze(-1).unsqueeze(-1)
+    I = torch.eye(4, device=theta.device, dtype=complex_dtype)
+    X = torch.tensor([[0, 0, 0, 1], [0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 0, 0]], device=theta.device, dtype=complex_dtype)
+    mat = c * I - 1j * s * X
+    return mat.squeeze(0) if theta.ndim == 0 else mat
+
+def _create_Ryy_matrix(theta: Tensor) -> Tensor:
+    '''
+    cos(t/2)II-i sin(t/2)YY = 
+    [[ c,  0,  0,is], 
+     [ 0,  c,-is, 0],
+     [ 0,-is,  c, 0],
+     [is,  0,  0, c]]
+    '''
+    complex_dtype = _get_complex_dtype(theta)
+    c = torch.cos(theta / 2).unsqueeze(-1)
+    s = torch.sin(theta / 2).unsqueeze(-1)
+    zeros = torch.zeros_like(c)
+    row1 = torch.cat([c, zeros, zeros, s*1.j], dim=-1)
+    row2 = torch.cat([zeros, c, -s*1.j, zeros], dim=-1)
+    row3 = torch.cat([zeros, -s*1.j, c, zeros], dim=-1)
+    row4 = torch.cat([s*1.j, zeros, zeros, c], dim=-1)
+    mat = torch.stack([row1, row2, row3, row4], dim=-2)
+    return mat.to(complex_dtype)
+
+def _create_Rzz_matrix(theta: Tensor) -> Tensor:
+    '''
+    cos(t/2)II-i sin(t/2)ZZ = 
+    [[c-is, 0, 0, 0], 
+     [0, c+is, 0, 0],
+     [0, 0, c+is, 0],
+     [0, 0, 0, c-is]]
+    '''
+    complex_dtype = _get_complex_dtype(theta)
+    c = torch.cos(theta / 2)
+    s = torch.sin(theta / 2)
+    diag_vec = torch.stack([c-1.j*s, c+1.j*s, c+1.j*s, c-1.j*s], dim=-1)
+    mat = torch.diag_embed(diag_vec)
+    return mat.to(complex_dtype)
+
 '''
 def _create_Rz_diag_vec(theta: Tensor) -> Tensor:
     diag0 = torch.exp(-0.5j * theta)
@@ -82,11 +125,22 @@ def _calculate_d_diag_d_theta_rz(theta: Tensor) -> tuple[Tensor, Tensor]:
     return d_diag0_d_theta, d_diag1_d_theta
 '''
 
+'''
 # ヘルパー関数や辞書を定義
+GATE_NAME_TO_ID = {
+    'rx': 0,
+    'ry': 1,
+    'rz': 2,
+}
+'''
+
 GATE_MATRIX_BUILDERS = {
     'rx': _create_Rx_matrix,
     'ry': _create_Ry_matrix,
     'rz': _create_Rz_matrix,
+    'rxx': _create_Rxx_matrix,
+    'ryy': _create_Ryy_matrix,
+    'rzz': _create_Rzz_matrix,
 }
 
 GATE_DERIVATIVES = {

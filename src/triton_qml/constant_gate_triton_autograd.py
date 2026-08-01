@@ -3,8 +3,11 @@ from torch import Tensor
 import triton
 import triton.language as tl
 from torch.autograd import Function
-from triton_qml.gate_triton_kernel import apply_diagonal_gate_triton, functional_apply_gate_triton, apply_cz_triton, apply_cnot_triton, apply_swap_triton, functional_apply_pauli_x_string_triton, functional_apply_pauli_z_string_triton
-
+from triton_qml.gate_triton_kernel import (
+    apply_diagonal_gate_triton, functional_apply_gate_triton, 
+    apply_cz_triton, apply_cnot_triton, apply_swap_triton, apply_ccx_triton, 
+    functional_apply_pauli_x_string_triton, functional_apply_pauli_z_string_triton
+)
 
 class TritonGateAutogradCZ(Function):
     @staticmethod
@@ -62,6 +65,26 @@ class TritonGateAutogradSWAP(Function):
         )        
         # forwardの入力 (state_vec, n_qubits, control, target) に対応する勾配を返す
         return grad_state_vec, None, None, None
+
+class TritonGateAutogradCCX(Function):
+    @staticmethod
+    def forward(ctx, state_vec, control_qubit1, control_qubit2, target_qubit, n_qubits):
+        ctx.n_qubits = n_qubits
+        ctx.control_qubit1 = control_qubit1
+        ctx.control_qubit2 = control_qubit2
+        ctx.target_qubit = target_qubit
+        return apply_ccx_triton(state_vec, control_qubit1, control_qubit2, target_qubit, n_qubits)
+
+    @staticmethod
+    def backward(ctx, grad_output):
+        grad_state_vec = apply_ccx_triton(
+            grad_output.contiguous(), 
+            ctx.control_qubit1, 
+            ctx.control_qubit2, 
+            ctx.target_qubit, 
+            ctx.n_qubits
+        )        
+        return grad_state_vec, None, None, None, None
 
 class TritonGateAutogradConstantDense(Function):
     @staticmethod

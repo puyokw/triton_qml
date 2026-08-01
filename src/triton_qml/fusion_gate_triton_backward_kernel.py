@@ -2,7 +2,10 @@ import torch
 import triton
 import triton.language as tl
 from triton_qml.utils_kernel import (
-    _load_unitary_matrix, _multiply_complex_numbers_real, _multiply_complex_numbers_imag, _apply_gate
+    _load_unitary_matrix, _multiply_complex_numbers_real, _multiply_complex_numbers_imag, 
+    _apply_1q_gate, _apply_1q_diag_gate, 
+    _create_Rx_matrix, _create_Ry_matrix, _create_Rz_diag_vec, 
+    _calculate_dU_dtheta_rx, _calculate_dU_dtheta_ry, _calculate_dU_dtheta_rz_vec
 )
 from triton_qml.utils_autograd import get_block_and_warp_size
 
@@ -22,7 +25,7 @@ def _backward_step(
     を計算します。
     """
     # |vec_prime> = dU/dtheta |psi_in> を計算
-    vec_prime_psi0_real, vec_prime_psi0_imag, vec_prime_psi1_real, vec_prime_psi1_imag = _apply_gate(
+    vec_prime_psi0_real, vec_prime_psi0_imag, vec_prime_psi1_real, vec_prime_psi1_imag = _apply_1q_gate(
         psi_in0_real, psi_in0_imag, psi_in1_real, psi_in1_imag,
         dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag,
         dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
@@ -34,7 +37,7 @@ def _backward_step(
 
     # |grad_in> = U^dagger |grad_out> を計算
     # U^dagger は U の転置共役 (U_ij -> U_ji*)
-    grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag = _apply_gate(
+    grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag = _apply_1q_gate(
         grad_out0_real, grad_out0_imag, grad_out1_real, grad_out1_imag,
         U_00_real, -U_00_imag, U_10_real, -U_10_imag,
         U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -42,6 +45,247 @@ def _backward_step(
     
     return grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag, grad_theta_real
 
+@triton.jit
+def _backward_diag_step(
+    grad_out0_real, grad_out0_imag, grad_out1_real, grad_out1_imag,
+    psi_in0_real, psi_in0_imag, psi_in1_real, psi_in1_imag,
+    U_00_real, U_00_imag, U_11_real, U_11_imag,
+    dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+):
+    """
+    1ゲート分の逆伝播計算を実行します。especially for diagonal gate
+    1. grad_theta = Re(<grad_out | dU/dtheta | psi_in>)
+    2. |grad_in> = U^dagger |grad_out>
+    を計算します。
+    """
+    # |vec_prime> = dU/dtheta |psi_in> を計算
+    vec_prime_psi0_real, vec_prime_psi0_imag, vec_prime_psi1_real, vec_prime_psi1_imag = _apply_1q_diag_gate(
+        psi_in0_real, psi_in0_imag, psi_in1_real, psi_in1_imag,
+        dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+    )
+
+    # grad_theta = Re(<grad_out | vec_prime>) を計算
+    grad_theta_real = _multiply_complex_numbers_real(grad_out0_real, -grad_out0_imag, vec_prime_psi0_real, vec_prime_psi0_imag) \
+                     + _multiply_complex_numbers_real(grad_out1_real, -grad_out1_imag, vec_prime_psi1_real, vec_prime_psi1_imag)
+
+    # |grad_in> = U^dagger |grad_out> を計算
+    # U^dagger は U の転置共役 (U_ij -> U_ji*)
+    grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag = _apply_1q_diag_gate(
+        grad_out0_real, grad_out0_imag, grad_out1_real, grad_out1_imag,
+        U_00_real, -U_00_imag, U_11_real, -U_11_imag
+    )
+    return grad_in0_real, grad_in0_imag, grad_in1_real, grad_in1_imag, grad_theta_real
+
+'''
+@triton.jit
+def _n_1q_pauli_rotation_sequence_backward_kernel(
+    # --- Pointers to Tensors ---
+    final_state_vec_ptr, # input
+    grad_output_ptr, # input
+    grad_state_vec_ptr, # output
+    grad_params_theta_ptr, # output
+    theta_ptr, 
+    axis_ptrs, 
+    target_qubit, 
+    batch_size, 
+    len_flattend_theta, 
+    IS_BATCHED_FLAGS, # Flag to indicate if U is batched
+    N_GATES, 
+    # --- Compile-time Constants ---
+    n_qubits: tl.constexpr,           # Total number of qubits
+    transforms_per_batch: tl.constexpr,     # Total number of 2x2 transforms to perform (batch_size * 2**(n_qubits - 1))
+    SWAP_AXIS: tl.constexpr,
+    BLOCK_SIZE: tl.constexpr, # Number of transforms each program instance handles
+):
+    if SWAP_AXIS:
+        batch_idx = tl.program_id(axis=1) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=0).to(tl.int64)
+    else:
+        batch_idx = tl.program_id(axis=0) + tl.zeros( (BLOCK_SIZE,), dtype=tl.int64)
+        pid = tl.program_id(axis=1).to(tl.int64)
+    
+    offset = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offset < transforms_per_batch
+    
+    in_batch_idx = offset
+    div_factor = 1 << target_qubit
+    c_part = in_batch_idx & (div_factor-1) # % div_factor  # Bits below target_qubit
+    a_part = in_batch_idx >> target_qubit # // div_factor # Bits above target_qubit
+    idx0_in_batch = (a_part << (target_qubit + 1)) | c_part
+
+    state_vec_dim = 1 << n_qubits
+    idx0 = batch_idx * state_vec_dim + idx0_in_batch
+    idx1 = idx0 | (1 << target_qubit) # The corresponding index where the target_qubit is 1
+
+    # 3. --- Load data from VRAM ---
+    # Since complex numbers are interleaved (real, imag), we multiply indices by 2.
+    psi0_ptr = final_state_vec_ptr + 2 * idx0
+    psi1_ptr = final_state_vec_ptr + 2 * idx1
+    # load initial state |psi>
+    psi0_real = tl.load(psi0_ptr, mask=mask, other=0.0)
+    psi0_imag = tl.load(psi0_ptr + 1, mask=mask, other=0.0)
+    psi1_real = tl.load(psi1_ptr, mask=mask, other=0.0)
+    psi1_imag = tl.load(psi1_ptr + 1, mask=mask, other=0.0)
+    
+    grad_output_ptr0_ptr = grad_output_ptr + 2* idx0
+    grad_output_ptr1_ptr = grad_output_ptr + 2* idx1
+    grad_output0_real = tl.load(grad_output_ptr0_ptr, mask=mask, other=0.0)
+    grad_output0_imag = tl.load(grad_output_ptr0_ptr + 1, mask=mask, other=0.0)
+    grad_output1_real = tl.load(grad_output_ptr1_ptr, mask=mask, other=0.0)
+    grad_output1_imag = tl.load(grad_output_ptr1_ptr + 1, mask=mask, other=0.0)
+
+    theta_offset = len_flattend_theta
+    for gate_idx in range(N_GATES-1,-1,-1):
+        is_batched = ((IS_BATCHED_FLAGS >> gate_idx) & 1) == 1
+        is_batched_int = is_batched.to(tl.int32)
+        theta_offset -= (1-is_batched_int) + is_batched_int*batch_size
+        current_theta_ptr = theta_ptr + theta_offset + is_batched_int*batch_idx
+        current_theta = tl.load(current_theta_ptr, mask=mask, other=0.0)
+        current_axis = tl.load(axis_ptrs + gate_idx)
+        # grad_theta_real = tl.arange(0, BLOCK_SIZE) + 0.0
+        if current_axis==0: # rx 
+            # load dU/dtheta
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rx(current_theta)
+            # reload  U
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Rx_matrix(current_theta)
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, -U_00_imag, U_10_real, -U_10_imag,
+                U_01_real, -U_01_imag, U_11_real, -U_11_imag
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag, grad_theta_real = \
+            _backward_step(
+                grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag,
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_01_real, U_01_imag, 
+                U_10_real, U_10_imag, U_11_real, U_11_imag,
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+            )
+        elif current_axis==1: # ry 
+            # load dU/dtheta
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, \
+            dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_ry(current_theta)
+            # reload  U
+            U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = _create_Ry_matrix(current_theta)                
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, -U_00_imag, U_10_real, -U_10_imag,
+                U_01_real, -U_01_imag, U_11_real, -U_11_imag
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag, grad_theta_real = \
+            _backward_step(
+                grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag,
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_01_real, U_01_imag, 
+                U_10_real, U_10_imag, U_11_real, U_11_imag,
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_01_real, dU_dtheta_01_imag, 
+                dU_dtheta_10_real, dU_dtheta_10_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+            )
+        else: # elif current_axis==2: # rz 
+            # load dU/dtheta
+            dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag  = _calculate_dU_dtheta_rz_vec(current_theta)
+            # reload  U
+            U_00_real, U_00_imag, U_11_real, U_11_imag = _create_Rz_diag_vec(current_theta)
+            # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
+            psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_diag_gate(
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, -U_00_imag, U_11_real, -U_11_imag
+            )
+            # calculate <grad_out| dU_dtheta |psi>
+            # return |grad_in>=U^dagger |grad_out>, dL_dtheta
+            grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag, grad_theta_real = \
+            _backward_diag_step(
+                grad_output0_real, grad_output0_imag, grad_output1_real, grad_output1_imag,
+                psi0_real, psi0_imag, psi1_real, psi1_imag, 
+                U_00_real, U_00_imag, U_11_real, U_11_imag,
+                dU_dtheta_00_real, dU_dtheta_00_imag, dU_dtheta_11_real, dU_dtheta_11_imag
+            )
+        # current_grad_params_theta_ptr = grad_params_theta_ptr + gate_idx * stride_grad_params
+        current_grad_params_theta_ptr = grad_params_theta_ptr + theta_offset + is_batched_int * batch_idx
+        block_grad_theta = tl.sum(grad_theta_real, axis=0)
+        tl.atomic_add(current_grad_params_theta_ptr, block_grad_theta, mask=(tl.arange(0, BLOCK_SIZE) == 0))
+
+    out0_ptr = grad_state_vec_ptr + 2 * idx0
+    out1_ptr = grad_state_vec_ptr + 2 * idx1
+    tl.store(out0_ptr,     grad_output0_real, mask=mask)
+    tl.store(out0_ptr + 1, grad_output0_imag, mask=mask)
+    tl.store(out1_ptr,     grad_output1_real, mask=mask)
+    tl.store(out1_ptr + 1, grad_output1_imag, mask=mask)
+
+def get_n_1q_pauli_rotation_gate_sequence_backward(
+        final_state_vec: torch.Tensor, grad_output: torch.Tensor, 
+        theta_list: list[torch.Tensor], 
+        axis_list: list[int], 
+        n_qubits: int, target_qubit: int
+    ):
+    n_gates = len(axis_list)
+    batch_size = final_state_vec.shape[0]
+    output_grad_state_vec = torch.empty_like(grad_output)
+    transforms_per_batch = 1<<(n_qubits-1)
+
+    is_batched_flag = 0
+    for i, theta_i in enumerate(theta_list):
+        if len(theta_i)>1:
+            is_batched_flag |= (1<<i)
+    theta_tensor = torch.cat(theta_list).contiguous()
+    axis_tensor = torch.tensor(axis_list, device=final_state_vec.device, dtype=torch.int32).contiguous()
+    len_flattend_theta = len(theta_tensor)
+
+    final_state_vec_materialized = final_state_vec.resolve_conj()
+    if final_state_vec.dtype==torch.complex64:
+        dtype = torch.float32
+        # ctype = torch.complex64
+    elif final_state_vec.dtype==torch.complex128:
+        dtype = torch.float64
+        # ctype = torch.complex128
+    
+    final_state_vec_fp = final_state_vec_materialized.view(dtype)
+    output_grad_state_vec_fp = output_grad_state_vec.view(dtype)
+    grad_output_fp = grad_output.contiguous().view(dtype)
+
+    output_grad_params_theta = torch.zeros( (n_gates, batch_size, ), device=final_state_vec.device, dtype=dtype)
+    output_grad_params_theta_fp = output_grad_params_theta.contiguous().view(dtype)
+    # stride_grad_params = output_grad_params_theta.stride(0)
+
+    block_size, warp_size = get_block_and_warp_size(n_qubits)
+    # (512, 8) or (256,4)
+    #block_size = 1024
+    #warp_size = 16
+    flag_swap_axis = False if n_qubits<=15 else True
+    if flag_swap_axis:
+        grid = lambda meta: (triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), batch_size, ) # 2d grid
+    else:
+        grid = lambda meta: (batch_size, triton.cdiv(transforms_per_batch, meta['BLOCK_SIZE']), ) # 2d grid
+    triton_kernel = _n_1q_pauli_rotation_sequence_backward_kernel[grid](
+        final_state_vec_fp, # input
+        grad_output_fp, # input
+        output_grad_state_vec_fp, # output
+        output_grad_params_theta_fp, # output
+        theta_tensor, 
+        axis_tensor, 
+        target_qubit, 
+        batch_size, 
+        len_flattend_theta, 
+        IS_BATCHED_FLAGS=is_batched_flag,
+        N_GATES=n_gates,
+        n_qubits=n_qubits,
+        transforms_per_batch=transforms_per_batch,
+        SWAP_AXIS=flag_swap_axis,
+        BLOCK_SIZE=block_size, 
+        num_warps=warp_size,
+    )
+    # with open(f'triton_PTX_{n_gates}gates_v2.ptx', 'w') as f:
+    #     print(triton_kernel.asm['ptx'], file=f)
+    return output_grad_state_vec, output_grad_params_theta
+'''
 
 @triton.jit
 def _n_single_qubit_gate_sequence_backward_kernel_v2(
@@ -114,7 +358,7 @@ def _n_single_qubit_gate_sequence_backward_kernel_v2(
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         
         # calculate input psi to the current gate: |psi_in>=U^dagger |psi_out>
-        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
+        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
             psi0_real, psi0_imag, psi1_real, psi1_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -442,12 +686,12 @@ def _fused_two_qubit_block_backward_kernel_v3(
         U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         
-        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
+        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi10_real, psi10_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
-        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
+        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi01_real, psi01_imag, psi11_real, psi11_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -494,12 +738,12 @@ def _fused_two_qubit_block_backward_kernel_v3(
         
 
         # calculate the input quantum state: |psi_in>=U^dagger |psi_out>
-        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
+        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi01_real, psi01_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
+        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi10_real, psi10_imag, psi11_real, psi11_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -749,25 +993,25 @@ def _fused_three_qubit_block_backward_kernel(
         
         # update psi(|psi_in>=U^dagger |psi_out>)
         # psi000, psi100
-        psi000_real, psi000_imag, psi100_real, psi100_imag = _apply_gate(
+        psi000_real, psi000_imag, psi100_real, psi100_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi100_real, psi100_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi001, psi101 
-        psi001_real, psi001_imag, psi101_real, psi101_imag = _apply_gate(
+        psi001_real, psi001_imag, psi101_real, psi101_imag = _apply_1q_gate(
             psi001_real, psi001_imag, psi101_real, psi101_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi010, psi110
-        psi010_real, psi010_imag, psi110_real, psi110_imag = _apply_gate(
+        psi010_real, psi010_imag, psi110_real, psi110_imag = _apply_1q_gate(
             psi010_real, psi010_imag, psi110_real, psi110_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi011, psi111
-        psi011_real, psi011_imag, psi111_real, psi111_imag = _apply_gate(
+        psi011_real, psi011_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi011_real, psi011_imag, psi111_real, psi111_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -837,25 +1081,25 @@ def _fused_three_qubit_block_backward_kernel(
         
         # update psi(|psi_in>=U^dagger |psi_out>)
         # psi000, psi010
-        psi000_real, psi000_imag, psi010_real, psi010_imag = _apply_gate(
+        psi000_real, psi000_imag, psi010_real, psi010_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi010_real, psi010_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi001, psi011
-        psi001_real, psi001_imag, psi011_real, psi011_imag = _apply_gate(
+        psi001_real, psi001_imag, psi011_real, psi011_imag = _apply_1q_gate(
             psi001_real, psi001_imag, psi011_real, psi011_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi100, psi110
-        psi100_real, psi100_imag, psi110_real, psi110_imag = _apply_gate(
+        psi100_real, psi100_imag, psi110_real, psi110_imag = _apply_1q_gate(
             psi100_real, psi100_imag, psi110_real, psi110_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi101, psi111
-        psi101_real, psi101_imag, psi111_real, psi111_imag = _apply_gate(
+        psi101_real, psi101_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi101_real, psi101_imag, psi111_real, psi111_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -924,25 +1168,25 @@ def _fused_three_qubit_block_backward_kernel(
         
         # update psi(|psi_in>=U^dagger |psi_out>)
         # psi000, psi001
-        psi000_real, psi000_imag, psi001_real, psi001_imag = _apply_gate(
+        psi000_real, psi000_imag, psi001_real, psi001_imag = _apply_1q_gate(
             psi000_real, psi000_imag, psi001_real, psi001_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi010, psi011
-        psi010_real, psi010_imag, psi011_real, psi011_imag = _apply_gate(
+        psi010_real, psi010_imag, psi011_real, psi011_imag = _apply_1q_gate(
             psi010_real, psi010_imag, psi011_real, psi011_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi100, psi101
-        psi100_real, psi100_imag, psi101_real, psi101_imag = _apply_gate(
+        psi100_real, psi100_imag, psi101_real, psi101_imag = _apply_1q_gate(
             psi100_real, psi100_imag, psi101_real, psi101_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
         )
         # psi110, psi111
-        psi110_real, psi110_imag, psi111_real, psi111_imag = _apply_gate(
+        psi110_real, psi110_imag, psi111_real, psi111_imag = _apply_1q_gate(
             psi110_real, psi110_imag, psi111_real, psi111_imag, 
             U_00_real, -U_00_imag, U_10_real, -U_10_imag,
             U_01_real, -U_01_imag, U_11_real, -U_11_imag
@@ -1192,7 +1436,7 @@ def _n_single_qubit_gate_sequence_backward_kernel(
         U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
         # U_list += (U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag)
-        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_gate(
+        psi0_real, psi0_imag, psi1_real, psi1_imag = _apply_1q_gate(
             psi0_real, psi0_imag, psi1_real, psi1_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
@@ -1369,7 +1613,7 @@ def _two_consequence_gates_backward_kernel(
 
     U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
     # U_1 |psi>
-    intermediate_psi0_real, intermediate_psi0_imag, intermediate_psi1_real, intermediate_psi1_imag = _apply_gate(
+    intermediate_psi0_real, intermediate_psi0_imag, intermediate_psi1_real, intermediate_psi1_imag = _apply_1q_gate(
         init_psi0_real, init_psi0_imag, init_psi1_real, init_psi1_imag,
         U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
         U1_10_real, U1_10_imag, U1_11_real, U1_11_imag)
@@ -1549,7 +1793,7 @@ def _three_consequence_gates_backward_kernel(
     U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
     # U_1 |psi>
     intermediate_U1_psi0_real, intermediate_U1_psi0_imag, \
-    intermediate_U1_psi1_real, intermediate_U1_psi1_imag = _apply_gate(
+    intermediate_U1_psi1_real, intermediate_U1_psi1_imag = _apply_1q_gate(
         init_psi0_real, init_psi0_imag, 
         init_psi1_real, init_psi1_imag,
         U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
@@ -1558,7 +1802,7 @@ def _three_consequence_gates_backward_kernel(
     U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, \
     U2_10_real, U2_10_imag, U2_11_real, U2_11_imag = _load_unitary_matrix(U2_ptr, batch_idx, stride_U2_batch, mask, IS_BATCHED_U2)
     # U_2 U_1 |psi>
-    intermediate_U2U1_psi0_real, intermediate_U2U1_psi0_imag, intermediate_U2U1_psi1_real, intermediate_U2U1_psi1_imag = _apply_gate(
+    intermediate_U2U1_psi0_real, intermediate_U2U1_psi0_imag, intermediate_U2U1_psi1_real, intermediate_U2U1_psi1_imag = _apply_1q_gate(
         intermediate_U1_psi0_real, intermediate_U1_psi0_imag, 
         intermediate_U1_psi1_real, intermediate_U1_psi1_imag,
         U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, 
@@ -1772,7 +2016,7 @@ def _four_consequence_gates_backward_kernel(
     U1_10_real, U1_10_imag, U1_11_real, U1_11_imag = _load_unitary_matrix(U1_ptr, batch_idx, stride_U1_batch, mask, IS_BATCHED_U1)
     # U_1 |psi>
     intermediate_U1_psi0_real, intermediate_U1_psi0_imag, \
-    intermediate_U1_psi1_real, intermediate_U1_psi1_imag = _apply_gate(
+    intermediate_U1_psi1_real, intermediate_U1_psi1_imag = _apply_1q_gate(
         init_psi0_real, init_psi0_imag, 
         init_psi1_real, init_psi1_imag,
         U1_00_real, U1_00_imag, U1_01_real, U1_01_imag, 
@@ -1782,7 +2026,7 @@ def _four_consequence_gates_backward_kernel(
     U2_10_real, U2_10_imag, U2_11_real, U2_11_imag = _load_unitary_matrix(U2_ptr, batch_idx, stride_U2_batch, mask, IS_BATCHED_U2)
     # U_2 U_1 |psi>
     intermediate_U2U1_psi0_real, intermediate_U2U1_psi0_imag, \
-    intermediate_U2U1_psi1_real, intermediate_U2U1_psi1_imag = _apply_gate(
+    intermediate_U2U1_psi1_real, intermediate_U2U1_psi1_imag = _apply_1q_gate(
         intermediate_U1_psi0_real, intermediate_U1_psi0_imag, 
         intermediate_U1_psi1_real, intermediate_U1_psi1_imag,
         U2_00_real, U2_00_imag, U2_01_real, U2_01_imag, 
@@ -1792,7 +2036,7 @@ def _four_consequence_gates_backward_kernel(
     U3_10_real, U3_10_imag, U3_11_real, U3_11_imag = _load_unitary_matrix(U3_ptr, batch_idx, stride_U3_batch, mask, IS_BATCHED_U3)
     # U_3 U_2 U_1 |psi>
     intermediate_U3U2U1_psi0_real, intermediate_U3U2U1_psi0_imag, \
-    intermediate_U3U2U1_psi1_real, intermediate_U3U2U1_psi1_imag = _apply_gate(
+    intermediate_U3U2U1_psi1_real, intermediate_U3U2U1_psi1_imag = _apply_1q_gate(
         intermediate_U2U1_psi0_real, intermediate_U2U1_psi0_imag, 
         intermediate_U2U1_psi1_real, intermediate_U2U1_psi1_imag,
         U3_00_real, U3_00_imag, U3_01_real, U3_01_imag, 
@@ -2044,14 +2288,14 @@ def _fused_2qubit_block_backward_kernel_old(
     U1t1_10_real, U1t1_10_imag, U1t1_11_real, U1t1_11_imag = _load_unitary_matrix(U1t1_ptr, batch_idx, stride_U1t1_batch, mask, IS_BATCHED_U1t1)
     # U1_t1 |psi>
     intermediate_U1_psi00_real, intermediate_U1_psi00_imag, \
-    intermediate_U1_psi01_real, intermediate_U1_psi01_imag = _apply_gate(
+    intermediate_U1_psi01_real, intermediate_U1_psi01_imag = _apply_1q_gate(
         init_psi00_real, init_psi00_imag, 
         init_psi01_real, init_psi01_imag,
         U1t1_00_real, U1t1_00_imag, U1t1_01_real, U1t1_01_imag, 
         U1t1_10_real, U1t1_10_imag, U1t1_11_real, U1t1_11_imag)
 
     intermediate_U1_psi10_real, intermediate_U1_psi10_imag, \
-    intermediate_U1_psi11_real, intermediate_U1_psi11_imag = _apply_gate(
+    intermediate_U1_psi11_real, intermediate_U1_psi11_imag = _apply_1q_gate(
         init_psi10_real, init_psi10_imag, 
         init_psi11_real, init_psi11_imag,
         U1t1_00_real, U1t1_00_imag, U1t1_01_real, U1t1_01_imag, 
@@ -2062,14 +2306,14 @@ def _fused_2qubit_block_backward_kernel_old(
     U2t1_10_real, U2t1_10_imag, U2t1_11_real, U2t1_11_imag = _load_unitary_matrix(U2t1_ptr, batch_idx, stride_U2t1_batch, mask, IS_BATCHED_U2t1)
     # U2_t1 U1_t1 |psi>
     intermediate_U2U1_psi00_real, intermediate_U2U1_psi00_imag, \
-    intermediate_U2U1_psi01_real, intermediate_U2U1_psi01_imag = _apply_gate(
+    intermediate_U2U1_psi01_real, intermediate_U2U1_psi01_imag = _apply_1q_gate(
         intermediate_U1_psi00_real, intermediate_U1_psi00_imag, 
         intermediate_U1_psi01_real, intermediate_U1_psi01_imag,
         U2t1_00_real, U2t1_00_imag, U2t1_01_real, U2t1_01_imag, 
         U2t1_10_real, U2t1_10_imag, U2t1_11_real, U2t1_11_imag)
 
     intermediate_U2U1_psi10_real, intermediate_U2U1_psi10_imag, \
-    intermediate_U2U1_psi11_real, intermediate_U2U1_psi11_imag = _apply_gate(
+    intermediate_U2U1_psi11_real, intermediate_U2U1_psi11_imag = _apply_1q_gate(
         intermediate_U1_psi10_real, intermediate_U1_psi10_imag, 
         intermediate_U1_psi11_real, intermediate_U1_psi11_imag,
         U2t1_00_real, U2t1_00_imag, U2t1_01_real, U2t1_01_imag, 
@@ -2080,14 +2324,14 @@ def _fused_2qubit_block_backward_kernel_old(
     U1t2_10_real, U1t2_10_imag, U1t2_11_real, U1t2_11_imag = _load_unitary_matrix(U1t2_ptr, batch_idx, stride_U1t2_batch, mask, IS_BATCHED_U1t2)
     # (U1_t2) (U2_t1 U1_t1) |psi>
     intermediate_U1t2_U2U1t1_psi00_real, intermediate_U1t2_U2U1t1_psi00_imag, \
-    intermediate_U1t2_U2U1t1_psi10_real, intermediate_U1t2_U2U1t1_psi10_imag = _apply_gate(
+    intermediate_U1t2_U2U1t1_psi10_real, intermediate_U1t2_U2U1t1_psi10_imag = _apply_1q_gate(
         intermediate_U2U1_psi00_real, intermediate_U2U1_psi00_imag, 
         intermediate_U2U1_psi10_real, intermediate_U2U1_psi10_imag,
         U1t2_00_real, U1t2_00_imag, U1t2_01_real, U1t2_01_imag, 
         U1t2_10_real, U1t2_10_imag, U1t2_11_real, U1t2_11_imag)
 
     intermediate_U1t2_U2U1t1_psi01_real, intermediate_U1t2_U2U1t1_psi01_imag, \
-    intermediate_U1t2_U2U1t1_psi11_real, intermediate_U1t2_U2U1t1_psi11_imag = _apply_gate(
+    intermediate_U1t2_U2U1t1_psi11_real, intermediate_U1t2_U2U1t1_psi11_imag = _apply_1q_gate(
         intermediate_U2U1_psi01_real, intermediate_U2U1_psi01_imag, 
         intermediate_U2U1_psi11_real, intermediate_U2U1_psi11_imag,
         U1t2_00_real, U1t2_00_imag, U1t2_01_real, U1t2_01_imag, 
@@ -2406,12 +2650,12 @@ def _fused_2qubit_block_backward_kernel(
         is_batched = ((IS_BATCHED_FLAGS_t1 >> i) & 1) == 1
         U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b_t1, mask, is_batched)
-        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
+        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi01_real, psi01_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
         )
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
+        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi10_real, psi10_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
@@ -2424,12 +2668,12 @@ def _fused_2qubit_block_backward_kernel(
         is_batched = ((IS_BATCHED_FLAGS_t2 >> i) & 1) == 1
         U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b_t2, mask, is_batched)
-        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
+        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi10_real, psi10_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
         )
-        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
+        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi01_real, psi01_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
@@ -2706,14 +2950,14 @@ def _fused_2qubit_block_backward_kernel_v2(
         is_batched = ((IS_BATCHED_FLAGS >> i) & 1) == 1
         U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
-        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_gate(
+        psi00_real, psi00_imag, psi01_real, psi01_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi01_real, psi01_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
         )
         intermediate_state_list += (psi00_real, psi00_imag, psi01_real, psi01_imag)
 
-        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_gate(
+        psi10_real, psi10_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi10_real, psi10_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
@@ -2726,12 +2970,12 @@ def _fused_2qubit_block_backward_kernel_v2(
         is_batched = ((IS_BATCHED_FLAGS >> gate_idx) & 1) == 1
         U_00_real, U_00_imag, U_01_real, U_01_imag, U_10_real, U_10_imag, U_11_real, U_11_imag = \
             _load_unitary_matrix(current_U_ptr, batch_idx, stride_U_b, mask, is_batched)
-        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_gate(
+        psi00_real, psi00_imag, psi10_real, psi10_imag = _apply_1q_gate(
             psi00_real, psi00_imag, psi10_real, psi10_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
         )
-        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_gate(
+        psi01_real, psi01_imag, psi11_real, psi11_imag = _apply_1q_gate(
             psi01_real, psi01_imag, psi11_real, psi11_imag, 
             U_00_real, U_00_imag, U_01_real, U_01_imag,
             U_10_real, U_10_imag, U_11_real, U_11_imag
